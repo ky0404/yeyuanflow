@@ -10,6 +10,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", required=True)
     ap.add_argument("--key", default="")
+    ap.add_argument("--key-env", default="",
+                    help="从环境变量读取 key（避免 key 出现在 shell 历史里）")
     ap.add_argument("--model", required=True)
     ap.add_argument("--tiers", default="")
     ap.add_argument("--aux-key", default="")
@@ -21,6 +23,11 @@ def main():
     ap.add_argument("--mode", default="full", choices=list(C.MODES),
                     help="quick=16 项快速筛查 / standard=跳过昂贵项 / full=全部")
     a = ap.parse_args()
+    if not a.key and a.key_env:
+        a.key = os.environ.get(a.key_env, "")
+        if not a.key:
+            print("环境变量 %s 为空" % a.key_env, file=sys.stderr)
+            return 2
 
     os.makedirs(a.out, exist_ok=True)
     ctx = C.Ctx(a.base, a.key, a.model,

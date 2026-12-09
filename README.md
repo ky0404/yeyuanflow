@@ -54,7 +54,7 @@ python run_cli.py --base https://your-relay.example/v1 --key sk-xxx --model gpt-
 窗口版（本地起一个 Web UI，浏览器操作）：
 
 ```bash
-python run_gui.py            # 默认 http://127.0.0.1:8788
+python run_gui.py            # 默认 http://127.0.0.1:8899
 ```
 
 ### 常用参数
@@ -63,6 +63,7 @@ python run_gui.py            # 默认 http://127.0.0.1:8788
 |---|---|
 | `--base` | 站点地址，含 `/v1`（如 `https://api.example.com/v1`） |
 | `--key` | API key；留空则测匿名可见部分 |
+| `--key-env` | 从环境变量读 key（如 `--key-env RELAY_KEY`），避免 key 进 shell 历史 |
 | `--model` | 主测模型 id |
 | `--tiers` | 逗号分隔的多个档位，用于 B8 档位同后端判定 |
 | `--mode` | `quick` / `standard` / `full` |

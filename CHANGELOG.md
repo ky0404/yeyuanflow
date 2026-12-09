@@ -14,6 +14,7 @@
 - **E9 能力矩阵**：工具调用 / 严格 JSON Schema / 视觉 / logprobs，四项能力一次测完，输出矩阵。
 - **P1 被动响应审计**：不额外发请求，复用整场会话已收到的响应，核对 Server 头、响应 ID 形态、usage 完整性。
 - **报告雷达图**：8 维度 SVG 雷达，纯内联，无外部依赖。
+- `--key-env` 参数：从环境变量读 key，避免 key 落进 shell 历史。
 - 离线测试 `tests/test_offline.py`（12 项，不联网）。
 - GitHub Actions CI（3.9 / 3.11 / 3.12 + mock 端到端对照）。
 
