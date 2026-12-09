@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Byte-compile
-        run: python -m compileall -q relayscope run_cli.py run_gui.py mockrelay.py
+        run: python -m compileall -q yeyuanflow run_cli.py run_gui.py mockrelay.py
       - name: Offline tests
         run: python tests/test_offline.py
 

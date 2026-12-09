@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Mock relay server for self-testing RelayScope. --evil simulates a bad relay."""
+"""Mock relay server for self-testing 烨媛筛流. --evil simulates a bad relay."""
 import json
 import base64, os, re, sys, time, threading, uuid, argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

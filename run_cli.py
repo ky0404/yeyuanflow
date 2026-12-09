@@ -2,8 +2,8 @@
 """Command-line runner: python run_cli.py --base URL --key KEY --model M [--out dir]"""
 import argparse, json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from relayscope import checks as C, report as R
-from relayscope.core import score_report
+from yeyuanflow import checks as C, report as R
+from yeyuanflow.core import score_report
 
 
 def main():

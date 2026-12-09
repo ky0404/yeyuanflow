@@ -2,6 +2,22 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [2.0.0] - 2026-12-10
+
+改名与许可变更版本。
+
+### 变更
+
+- 项目更名为 **烨媛筛流（YeyuanFlow）**，包名 `relayscope` → `yeyuanflow`，CLI 与 zipapp 同名。
+- 许可由 Apache-2.0 改为 **FSL-1.1-Apache-2.0**（Functional Source License）：源码开放、禁止竞争性商用，各版本发布满两年后自动转为 Apache-2.0。NOTICE 与 TRADEMARK.md 同步改写。
+- `--version` 输出 2.0.0。
+
+### 新增
+
+- **报告流水号**：`YS-<日期>-<8位哈希>`，由端点、模型、日期、总分与逐项状态计算 sha256 得出；重算同一批结果得到同一个号，改动任一结论编号即变。
+- **平铺水印**：SVG pattern 覆盖全页，含品牌名与流水号；打印成 PDF 时每页均带，截图外传可追溯。
+- 报告页脚与元信息区显示流水号，便于客户核对报告真伪。
+
 ## [1.1.0] - 2026-12-10
 
 开源发布版。

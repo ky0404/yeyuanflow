@@ -14,10 +14,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from relayscope import checks as C            # noqa: E402
-from relayscope.core import CATEGORIES, Result, score_report   # noqa: E402
-from relayscope import report as R            # noqa: E402
-from relayscope.extra import _parse_cutoff, _walk_sigs         # noqa: E402
+from yeyuanflow import checks as C            # noqa: E402
+from yeyuanflow.core import CATEGORIES, Result, score_report   # noqa: E402
+from yeyuanflow import report as R            # noqa: E402
+from yeyuanflow.extra import _parse_cutoff, _walk_sigs         # noqa: E402
 
 
 class RegistryTest(unittest.TestCase):
@@ -60,7 +60,7 @@ class ScoringTest(unittest.TestCase):
         res = [self._res(s["id"], s["cat"], "pass", 1.0) for s in C.CHECKS]
         res[0].status, res[0].score = "fail", 0.0
         res[0].findings.append(type(res[0].findings).__class__ and __import__(
-            "relayscope.core", fromlist=["Finding"]).Finding(
+            "yeyuanflow.core", fromlist=["Finding"]).Finding(
             ok=False, severity="critical", title="x", detail="", evidence=""))
         summary = score_report(res)
         self.assertEqual(summary["critical"], 1)
@@ -87,6 +87,22 @@ class ReportTest(unittest.TestCase):
         self.assertIn('class="radar"', html)
         self.assertIn("<polygon", html)
         self.assertIn('class="gauge"', html)
+
+    def test_report_has_serial_and_watermark(self):
+        res = [Result(id=s["id"], name=s["name"], category=s["cat"], status="pass",
+                      score=1.0, weight=s["weight"]) for s in C.CHECKS]
+        summary = score_report(res)
+        meta = {"base": "http://x", "model": "m"}
+        html = R.render_html(meta, res, summary, "t")
+        serial = R.report_serial(meta, res, summary)
+        self.assertRegex(serial, r"^YS-\d{8}-[0-9A-F]{8}$")
+        self.assertIn(serial, html)
+        self.assertIn('class="wm"', html)
+        # 同一批结果重算必须得到同一个号
+        self.assertEqual(serial, R.report_serial(meta, res, summary))
+        # 改动任意一条结论，编号必须改变
+        res[0].status = "fail"
+        self.assertNotEqual(serial, R.report_serial(meta, res, summary))
 
 
 class HelperTest(unittest.TestCase):

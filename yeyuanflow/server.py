@@ -22,7 +22,7 @@ def _read_asset(name):
         pass
     try:
         import pkgutil
-        d = pkgutil.get_data("relayscope", "web/" + name)
+        d = pkgutil.get_data("yeyuanflow", "web/" + name)
         if d:
             return d
     except Exception:
@@ -32,7 +32,7 @@ def _read_asset(name):
         cand = sys.argv[0]
         if cand and os.path.isfile(cand) and zipfile.is_zipfile(cand):
             with zipfile.ZipFile(cand) as z:
-                for inner in ("relayscope/web/" + name, "web/" + name):
+                for inner in ("yeyuanflow/web/" + name, "web/" + name):
                     if inner in z.namelist():
                         return z.read(inner)
     except Exception:
@@ -66,7 +66,7 @@ def _text(h, s, ctype="text/html; charset=utf-8", code=200):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "RelayScope/1.0"
+    server_version = "烨媛筛流/1.0"
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt, *args):
@@ -239,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
 def serve(host="127.0.0.1", port=8899, open_browser=True):
     srv = ThreadingHTTPServer((host, port), Handler)
     url = "http://%s:%d/" % (host, port)
-    print("RelayScope 已启动： %s" % url)
+    print("烨媛筛流 已启动： %s" % url)
     print("密钥只在内存中，不落盘、不上传。Ctrl+C 停止。")
     if open_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()

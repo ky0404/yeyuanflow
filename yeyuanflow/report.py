@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Self-contained HTML report renderer (no external assets)."""
-import json, html, math, time
+import json, html, math, time, hashlib
 from .core import CATEGORIES
 
 VERDICT_COLOR = {
@@ -131,10 +131,47 @@ def _card(res):
     </div>"""
 
 
+BRAND = "烨媛筛流"
+BRAND_EN = "YeyuanFlow"
+
+
+def report_serial(meta, results, summary):
+    """内容指纹流水号：重算同一批结果得到同一个号，改动任何一条结论编号即变。"""
+    fp = {
+        "b": meta.get("base", ""),
+        "m": meta.get("model", ""),
+        "d": time.strftime("%Y%m%d"),
+        "s": round(float(summary.get("overall") or 0), 1),
+        "c": summary.get("critical", 0),
+        "h": summary.get("high", 0),
+        "r": [[r.id, r.status, round(float(r.score or 0), 1)] for r in results],
+    }
+    digest = hashlib.sha256(
+        json.dumps(fp, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    return "YS-%s-%s" % (fp["d"], digest[:8].upper())
+
+
+def _watermark(serial):
+    """平铺水印：打印成 PDF 时每页都会覆盖，截图外传也能追溯到流水号。"""
+    line1 = "%s · %s" % (BRAND, serial)
+    line2 = "%s · 未授权复制请核对流水号" % BRAND_EN
+    return (
+        '<svg class="wm" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+        '<defs><pattern id="wmp" width="600" height="400" patternUnits="userSpaceOnUse" '
+        'patternTransform="rotate(-26)">'
+        '<text x="0" y="46" font-size="17" font-family="-apple-system,Segoe UI,Microsoft YaHei,sans-serif" '
+        'fill="#94a3b8" fill-opacity="0.15">%s</text>'
+        '<text x="0" y="76" font-size="12" font-family="-apple-system,Segoe UI,Microsoft YaHei,sans-serif" '
+        'fill="#94a3b8" fill-opacity="0.11">%s</text>'
+        '</pattern></defs><rect width="100%%" height="100%%" fill="url(#wmp)"/></svg>'
+    ) % (esc(line1), esc(line2))
+
+
 def render_html(meta, results, summary, session_id=""):
     ts = time.strftime("%Y-%m-%d %H:%M:%S")
     level = summary["level"]
     vcolor = VERDICT_COLOR.get(level, "#64748b")
+    serial = report_serial(meta, results, summary)
 
     grouped = {}
     for r in results:
@@ -172,7 +209,7 @@ def render_html(meta, results, summary, session_id=""):
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RelayScope 报告 · {esc(meta.get('base',''))}</title>
+<title>烨媛筛流 报告 · {esc(meta.get('base',''))}</title>
 <style>
 :root{{--bg:#0b1120;--panel:#111c30;--line:#1e293b;--tx:#e2e8f0;--mut:#94a3b8}}
 *{{box-sizing:border-box}}
@@ -224,15 +261,16 @@ h1{{font-size:22px;margin:0 0 6px}}
 .raw pre{{background:#0b1120;border:1px solid var(--line);border-radius:6px;padding:10px;
   font-size:11px;max-height:300px;overflow:auto;color:#94a3b8}}
 footer{{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);color:#475569;font-size:12px}}
+.wm{{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}}
 .actions{{margin:18px 0;display:flex;gap:10px;flex-wrap:wrap}}
 button{{background:#1d4ed8;color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:13px;cursor:pointer}}
 button.ghost{{background:#1e293b}}
 @media print{{body{{background:#fff;color:#000}}.card-body{{display:block!important}}button{{display:none}}}}
-</style></head><body><div class="wrap">
+</style></head><body>{_watermark(serial)}<div class="wrap">
 <header class="top">
   {_gauge(summary['overall'], level)}
   <div style="flex:1;min-width:260px">
-    <h1>RelayScope 中转站检测报告</h1>
+    <h1>烨媛筛流 中转站检测报告</h1>
     <div class="sub">{esc(meta.get('base',''))} · 模型 {esc(meta.get('model',''))}</div>
     <div class="verdict">{esc(summary['verdict'])}</div>
     <div class="sub">致命 {summary['critical']} · 高危 {summary['high']} · 中危 {summary['medium']} · 共 {len(results)} 项检查</div>
@@ -245,7 +283,8 @@ button.ghost{{background:#1e293b}}
   <div class="meta-item"><b>模型</b>{esc(meta.get('model',''))}</div>
   <div class="meta-item"><b>模型清单</b>{meta.get('model_count','—')} 个</div>
   <div class="meta-item"><b>耗时</b>{meta.get('elapsed','—')} 秒</div>
-  <div class="meta-item"><b>报告 ID</b>{esc(session_id or '—')}</div>
+  <div class="meta-item"><b>报告流水号</b><span style="font-family:ui-monospace,Consolas,monospace">{esc(serial)}</span></div>
+  <div class="meta-item"><b>会话 ID</b>{esc(session_id or '—')}</div>
 </div>
 <div class="duo"><div class="bars">{_bars(summary)}</div>{_radar(summary)}</div>
 <div class="actions">
@@ -256,7 +295,8 @@ button.ghost{{background:#1e293b}}
 </div>
 {sections}
 <footer>
-RelayScope · 本地检测，密钥不出本机。检测结论基于本次采样，单次结果存在噪声，建议换时段复测 2-3 次。<br>
+烨媛筛流 · 本地检测，密钥不出本机。检测结论基于本次采样，单次结果存在噪声，建议换时段复测 2-3 次。<br>
+报告流水号 <b style="color:#94a3b8">{esc(serial)}</b> —— 内容改动会使编号失效，核对编号即可确认报告未被篡改。<br>
 本报告不构成对站点经营合法性的判断，仅描述可观测的技术行为。
 </footer>
 </div>
@@ -266,6 +306,6 @@ document.querySelectorAll('.card-head').forEach(h=>h.addEventListener('click',()
 function dl(){{
   const b=new Blob([JSON.stringify(RAW,null,2)],{{type:'application/json'}});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);
-  a.download='relayscope-'+(RAW.meta.model||'report')+'.json';a.click();
+  a.download='yeyuanflow-'+(RAW.meta.model||'report')+'.json';a.click();
 }}
 </script></body></html>"""

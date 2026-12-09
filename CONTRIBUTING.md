@@ -21,7 +21,7 @@ python run_cli.py --base http://127.0.0.1:8812 --model gpt-6-sol --mode full --o
 
 ## 新增检查的写法
 
-在 `relayscope/checks.py` 里用装饰器注册（新领域探针也可以放到 `relayscope/extra.py`）：
+在 `yeyuanflow/checks.py` 里用装饰器注册（新领域探针也可以放到 `yeyuanflow/extra.py`）：
 
 ```python
 @check("X1", "检查项名称", "identity", weight=1.2, slow=False)
@@ -58,7 +58,7 @@ def x1(ctx, r):
 - 提交前跑：
 
 ```bash
-python -m compileall -q relayscope run_cli.py run_gui.py mockrelay.py
+python -m compileall -q yeyuanflow run_cli.py run_gui.py mockrelay.py
 python tests/test_offline.py
 ```
 

@@ -1,6 +1,6 @@
-# RelayScope · AI 中转站可信度检测器
+# 烨媛筛流 · AI 中转站可信度检测器
 
-**一句话**：给一个 API 中转站（relay / proxy / 聚合网关）的地址和 key，RelayScope 用 62 个探针把它"体检"一遍，输出一份能截图给同事看的 HTML 报告 —— 判断它是不是真模型、有没有偷换降级、有没有藏系统提示词、参数是否被吞、计费是否对得上。
+**一句话**：给一个 API 中转站（relay / proxy / 聚合网关）的地址和 key，烨媛筛流 用 62 个探针把它"体检"一遍，输出一份能截图给同事看的 HTML 报告 —— 判断它是不是真模型、有没有偷换降级、有没有藏系统提示词、参数是否被吞、计费是否对得上。
 
 > 纯 Python 标准库，无第三方依赖；本地运行，key 不出本机；不写入远端、不上报任何数据。
 
@@ -10,7 +10,7 @@
 
 中转站便宜，但便宜的代价藏在你看不见的地方。以下都是可以用技术手段查出来的：
 
-| 现象 | 客观表现 | RelayScope 的探针 |
+| 现象 | 客观表现 | 烨媛筛流 的探针 |
 |---|---|---|
 | 号池逆向（订阅账号转售） | 假模型名返回 `The 'X' model is not supported when using Codex with a ChatGPT account.` | A7 |
 | 换模型降级 | 请求 `gpt-6.2-astra` 实际回 `gpt-6.1-terra` 的能力水平 | B8 / D4 |
@@ -38,8 +38,8 @@
 ## 快速开始
 
 ```bash
-git clone https://github.com/ky0404/relayscope.git
-cd relayscope
+git clone https://github.com/ky0404/yeyuanflow.git
+cd yeyuanflow
 
 # 1) 先自测：确认工具本身是好的（不需要任何 key）
 python mockrelay.py --port 8811            # 良性对照，另开一个终端
@@ -141,7 +141,17 @@ python run_gui.py            # 默认 http://127.0.0.1:8899
 
 ## 许可
 
-[Apache License 2.0](LICENSE)。允许商用、修改、再分发；要求保留版权与 NOTICE；**不授予商标使用权** —— 详见 [`TRADEMARK.md`](TRADEMARK.md)。
+[Functional Source License 1.1（FSL-1.1-Apache-2.0）](LICENSE) —— **源码开放，但不是 OSI 开源许可**。
+
+| 你能做 | 你不能做 |
+| --- | --- |
+| 阅读、修改、自用、内部部署 | 把本项目做成替代品对外售卖（Competing Use） |
+| 非商业教学、研究 | 用「烨媛筛流 / YeyuanFlow」命名你的分支或服务 |
+| 附带保留 LICENSE 与 NOTICE 再分发 | 去掉版权声明后另行分发 |
+
+每个版本发布满**两年后自动转为 Apache License 2.0**。想做竞争性商用，请先联系作者取得书面授权。商标政策见 [`TRADEMARK.md`](TRADEMARK.md)。
+
+报告带**内容指纹流水号**（`YS-日期-8位哈希`）与平铺水印，改动任何一条结论编号即失效——交付给客户时可用编号核对真伪。
 
 ## 免责
 

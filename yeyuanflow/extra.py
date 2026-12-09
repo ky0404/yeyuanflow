@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""RelayScope v1.1 additions.
+"""烨媛筛流 v1.1 additions.
 
 Four probes that extend the original battery. They are deliberately
 *structurally different* from what the rest of the library does:

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""RelayScope check library. Each check returns a Result with score 0..1."""
+"""烨媛筛流 check library. Each check returns a Result with score 0..1."""
 import json, re, time, threading
 from .core import Result, Client, msg_text, usage, brief, num, safe_model_id
 

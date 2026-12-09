@@ -1,30 +1,38 @@
-RelayScope
-Copyright 2026 ky0404 and contributors
+烨媛筛流 (YeyuanFlow)
+Copyright 2026 烨媛筛流 (YeyuanFlow) contributors
 
-This product includes software developed as part of the RelayScope project
-(https://github.com/ky0404/relayscope).
+This product includes software developed as part of the YeyuanFlow project
+(https://github.com/ky0404/yeyuanflow).
 
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+Licensed under the Functional Source License, Version 1.1, Apache 2.0 Future
+License (FSL-1.1-Apache-2.0). You may use, copy, modify, and redistribute this
+software for any Permitted Purpose. A Permitted Purpose excludes any Competing
+Use: making this software available to others in a commercial product or
+service that substitutes for it, substitutes for another product or service we
+offer using it, or offers the same or substantially similar functionality.
 
-    http://www.apache.org/licenses/LICENSE-2.0
+On the second anniversary of the date each version is made available, that
+version additionally becomes available to you under the Apache License,
+Version 2.0. See LICENSE for the full terms.
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+Commercial use that competes with the project requires a separate written
+license. Contact the maintainer to arrange one.
+
+You may not use the names 烨媛筛流, YeyuanFlow, or the project logo to endorse or
+promote products derived from this software without prior written permission.
+See TRADEMARK.md.
 
 --------------------------------------------------------------------------------
 Third-party notices
 
 This product contains no third-party source code. It depends only on the
-Python Standard Library. The Apache License 2.0 text in LICENSE is reproduced
-from https://www.apache.org/licenses/LICENSE-2.0.txt.
+Python Standard Library. The FSL text in LICENSE is reproduced from the
+reference text published by Functional Software, Inc. dba Sentry
+(https://github.com/getsentry/fsl.software), with the copyright line changed to
+name this project's copyright holder.
 
 Product names, logos, and model names referenced in detection logic
-(OpenAI, ChatGPT, GPT, Anthropic, Claude, Gemini, DeepSeek, and others) are
-trademarks of their respective owners and are used only to identify wire
-protocol formats and model identifiers. No affiliation or endorsement is
-implied.
+(OpenAI, ChatGPT, GPT, Anthropic, Claude, Gemini, DeepSeek, Qwen, GLM, and
+others) are trademarks of their respective owners and are used only to
+identify wire protocol formats and model identifiers. No affiliation or
+endorsement is implied.

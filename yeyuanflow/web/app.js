@@ -122,7 +122,7 @@ async function dlJson() {
   const t = await api(`/api/report?job=${JOB}&format=json`);
   const b = new Blob([JSON.stringify(t, null, 2)], {type:"application/json"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(b);
-  a.download = `relayscope-${JOB}.json`; a.click();
+  a.download = `yeyuanflow-${JOB}.json`; a.click();
 }
 
 initCats();

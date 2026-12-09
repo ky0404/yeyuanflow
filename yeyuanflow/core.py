@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""RelayScope core: HTTP client, data model, scoring."""
+"""烨媛筛流 core: HTTP client, data model, scoring."""
 import json, ssl, time, socket, http.client, threading, statistics, re
 from dataclasses import dataclass, field, asdict
 
