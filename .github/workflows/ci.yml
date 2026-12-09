@@ -12,12 +12,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
+      # ubuntu-latest 已升到 26.04，setup-python 在它上面没有 3.9 的构建，
+      # 所以 3.9 固定跑 22.04；3.11/3.12 用 latest 测新平台。
       matrix:
-        os: [ubuntu-latest]
-        python-version: ["3.9", "3.11", "3.12"]
+        include:
+          - os: ubuntu-22.04
+            python-version: "3.9"
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Byte-compile
@@ -29,8 +36,8 @@ jobs:
     name: mock 端到端对照
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: 良性对照（应接近满分、0 致命）
