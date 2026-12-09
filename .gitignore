@@ -14,3 +14,4 @@ Thumbs.db
 .venv/
 venv/
 token.txt
+shop.json

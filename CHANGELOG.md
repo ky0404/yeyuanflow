@@ -2,6 +2,23 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [2.2.0] - 2026-12-10
+
+对外可卖版本：首页能挂价目和联系方式，不用改代码就能改价。
+
+### 新增
+
+- `shop.json` 驱动的价目与联系块：首页渲染 `plans` 与 `email` / `wechat` / `xianyu`；
+  没有 `shop.json` 时用内置默认值，页面照常可用。
+- `shop.example.json` 模板（含建议价），`shop.json` 加入 `.gitignore`，价格不会误传。
+- `docs/PRICING.md`：价目、渠道取舍（邮箱/闲鱼/微信/手机号各自定位）、收款主体三阶段、交付凭证话术。
+- `启动核验服务.cmd` 改为 GBK + CRLF（cmd.exe 按系统代码页解析，UTF-8 会让带括号的块整段解析失败）；
+  `.gitattributes` 固定 `*.cmd`/`*.bat` 为 CRLF。
+
+### 变更
+
+- `--version` 输出 2.2.0。
+
 ## [2.1.0] - 2026-12-10
 
 云端核验版本：报告可以从"本机 HTML"变成"别人能验证的短链"。

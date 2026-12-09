@@ -162,6 +162,8 @@ Windows 下双击 `启动核验服务.cmd` 即可：首次运行自动生成上�
 
 一句话：代码全给你，随便用；要我替你跑、替你存、给你背书，那个收费。
 
+价目和收款方式见 [`docs/PRICING.md`](docs/PRICING.md)。改价不用动代码：把 `shop.example.json` 复制成 `shop.json` 改里面的 `price` 与 `note`，首页的联系方式与价目表会跟着变（`shop.json` 不进 git）。
+
 ---
 
 ## 实测样本
