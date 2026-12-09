@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: py${{ matrix.python-version }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.9", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Byte-compile
+        run: python -m compileall -q relayscope run_cli.py run_gui.py mockrelay.py
+      - name: Offline tests
+        run: python tests/test_offline.py
+
+  e2e-mock:
+    name: mock 端到端对照
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 良性对照（应接近满分、0 致命）
+        run: |
+          python mockrelay.py --port 8811 &
+          sleep 2
+          python run_cli.py --base http://127.0.0.1:8811 --model gpt-6-sol \
+            --tiers gpt-6-sol,gpt-6.2-astra --mode full --out out_benign --quiet
+          python - <<'PY'
+          import json
+          s = json.load(open("out_benign/report.json"))["summary"]
+          print("benign:", s["overall"], s["level"], "critical=", s["critical"])
+          assert s["critical"] == 0, "良性对照出现致命项，探针误报"
+          assert s["overall"] >= 90, "良性对照分数过低"
+          PY
+      - name: 恶意对照（应检出号池与参数失效）
+        run: |
+          python mockrelay.py --port 8812 --evil &
+          sleep 2
+          python run_cli.py --base http://127.0.0.1:8812 --model gpt-6-sol \
+            --mode quick --out out_evil --quiet
+          python - <<'PY'
+          import json
+          d = json.load(open("out_evil/report.json"))
+          ids = {r["id"]: r["status"] for r in d["results"]}
+          print("evil:", d["summary"]["overall"], ids)
+          for want in ("A7", "B1", "E1"):
+              assert ids.get(want) in ("fail", "warn"), "恶意对照未命中 %s" % want
+          assert d["summary"]["critical"] >= 1, "恶意对照未判出致命项"
+          PY
