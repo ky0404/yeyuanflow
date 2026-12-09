@@ -71,11 +71,16 @@ jobs:
 
   server:
     name: 核验服务（py${{ matrix.python-version }}）
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
+      # 同 test 作业：ubuntu-latest 上没有 3.9 的构建，固定跑 22.04
       matrix:
-        python-version: ["3.9", "3.12"]
+        include:
+          - os: ubuntu-22.04
+            python-version: "3.9"
+          - os: ubuntu-latest
+            python-version: "3.12"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
