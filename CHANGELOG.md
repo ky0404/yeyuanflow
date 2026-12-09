@@ -8,10 +8,13 @@
 
 ### 新增
 
-- `shop.json` 驱动的价目与联系块：首页渲染 `plans` 与 `email` / `wechat` / `xianyu`；
-  没有 `shop.json` 时用内置默认值，页面照常可用。
-- `shop.example.json` 模板（含建议价），`shop.json` 加入 `.gitignore`，价格不会误传。
-- `docs/PRICING.md`：价目、渠道取舍（邮箱/闲鱼/微信/手机号各自定位）、收款主体三阶段、交付凭证话术。
+- `shop.json` 驱动的联系块：首页渲染 `email` / `xianyu` / `wechat`；
+  `plans` 为空时**整块不渲染**，页面上不出现任何价格（定价待定，不做预设）。
+- `shop.example.json` 模板（plans 默认空），`shop.json` 加入 `.gitignore`。
+- `docs/PRICING.md`：渠道取舍（邮箱/闲鱼/微信/手机号各自定位）、收款主体、交付凭证话术；不含任何定价建议。
+- `开始检测.cmd`：一键跑 quick 检测并上报；首次运行交互式输入 key，存本机 `key.txt`（已 gitignore）。
+  绕开 `python` 指向 Microsoft Store 占位程序（`WindowsApps\python.exe`，运行不输出、退出码 0）的问题，
+  直接调用内置解释器绝对路径。
 - `启动核验服务.cmd` 改为 GBK + CRLF（cmd.exe 按系统代码页解析，UTF-8 会让带括号的块整段解析失败）；
   `.gitattributes` 固定 `*.cmd`/`*.bat` 为 CRLF。
 

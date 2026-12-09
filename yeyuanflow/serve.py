@@ -105,13 +105,7 @@ SHOP_DEFAULT = {
     "email": "",
     "wechat": "",
     "xianyu": "",
-    "plans": [
-        {"name": "本机检测", "price": "免费", "note": "62 项全开、不限次数、报告带编号与水印"},
-        {"name": "云端核验 · 试用", "price": "3 份", "note": "短链 + 存档，先看效果"},
-        {"name": "云端核验 · 次包", "price": "", "note": "按份计，用完再买，不自动续费"},
-        {"name": "云端核验 · 月付", "price": "", "note": "不限份数 + 历史对比 + API"},
-        {"name": "私有化部署", "price": "", "note": "装到你自己的服务器，含一次远程配置"},
-    ],
+    "plans": [],
 }
 
 
@@ -130,8 +124,8 @@ def load_shop(path=None):
                     for k in ("email", "wechat", "xianyu"):
                         if data.get(k):
                             cfg[k] = str(data[k])
-                    if isinstance(data.get("plans"), list) and data["plans"]:
-                        cfg["plans"] = data["plans"]
+                    if isinstance(data.get("plans"), list):
+                        cfg["plans"] = data["plans"]  # 空列表也算显式选择：不显示价目
             except Exception:
                 pass
             break
@@ -139,6 +133,7 @@ def load_shop(path=None):
 
 
 def _render_plans(cfg):
+    """价目是可选的：plans 为空就整块不出现，页面只留核验 + 联系方式。"""
     out = []
     for p in cfg.get("plans") or []:
         if not isinstance(p, dict):
@@ -146,9 +141,12 @@ def _render_plans(cfg):
         name = html.escape(str(p.get("name") or ""))
         price = html.escape(str(p.get("price") or ""))
         note = html.escape(str(p.get("note") or ""))
-        out.append('<div class="plan"><div><b>%s</b><br><span>%s</span></div>'
-                   '<div class="price">%s</div></div>' % (name, note, price))
-    return "\n".join(out) or '<p><small>还没有配置价目，编辑 shop.json 即可。</small></p>'
+        tail = '<div class="price">%s</div>' % price if price else ""
+        out.append('<div class="plan"><div><b>%s</b><br><span>%s</span></div>%s</div>'
+                   % (name, note, tail))
+    if not out:
+        return ""
+    return '<h2>用哪个</h2>\n' + "\n".join(out)
 
 
 def _render_contact(cfg):
@@ -258,8 +256,7 @@ small{{color:#475569}}
 </form>
 <p><small>已存档 {count} 份报告。本页只做核验，不接受上传检测——密钥始终留在检测方本机。</small></p>
 
-<h2>用哪个</h2>
-{plans}
+{plans_section}
 
 <h2>联系</h2>
 <p><small>检测工具本身免费、开源可查；下面这些是「我替你跑、替你存、给你背书」的服务。</small></p>
@@ -336,7 +333,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             shop = self.server.shop
             return self._html(200, INDEX_HTML.format(
-                count=store.count(), plans=_render_plans(shop),
+                count=store.count(), plans_section=_render_plans(shop),
                 contact=_render_contact(shop)))
         if path.startswith("/r/"):
             serial = path[3:].strip().upper()

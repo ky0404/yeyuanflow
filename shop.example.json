@@ -1,33 +1,7 @@
 {
-  "_comment": "复制成 shop.json 后改这里；shop.json 不进 git。价格只是建议值，自己定。",
-  "email": "hello@yeyuanflow.com",
+  "_comment": "复制成 shop.json 再改。价格想清楚了再填，plans 留空就不显示价目表。",
+  "email": "",
   "wechat": "",
   "xianyu": "",
-  "plans": [
-    {
-      "name": "本机检测",
-      "price": "免费",
-      "note": "62 项全开、不限次数、报告带编号与水印"
-    },
-    {
-      "name": "云端核验 · 试用",
-      "price": "3 份",
-      "note": "短链 + 存档，先看效果"
-    },
-    {
-      "name": "云端核验 · 次包",
-      "price": "¥30 / 10 份",
-      "note": "按份计，用完再买，不自动续费"
-    },
-    {
-      "name": "云端核验 · 月付",
-      "price": "¥99 / 月",
-      "note": "不限份数 + 历史对比 + API 配额"
-    },
-    {
-      "name": "私有化部署",
-      "price": "¥2000 起",
-      "note": "装到你自己的服务器，含一次远程配置"
-    }
-  ]
+  "plans": []
 }

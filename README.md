@@ -162,7 +162,9 @@ Windows 下双击 `启动核验服务.cmd` 即可：首次运行自动生成上�
 
 一句话：代码全给你，随便用；要我替你跑、替你存、给你背书，那个收费。
 
-价目和收款方式见 [`docs/PRICING.md`](docs/PRICING.md)。改价不用动代码：把 `shop.example.json` 复制成 `shop.json` 改里面的 `price` 与 `note`，首页的联系方式与价目表会跟着变（`shop.json` 不进 git）。
+联系方式和可选的价目表见 [`docs/PRICING.md`](docs/PRICING.md)。把 `shop.example.json` 复制成 `shop.json`，填 `email` / `xianyu` / `wechat` 就会显示在首页；`plans` 留空则完全不显示价格（`shop.json` 不进 git）。
+
+Windows 一键跑：双击 `开始检测.cmd`，第一次会让你粘一次 key（存本机 `key.txt`，不进 git），之后直接出报告和流水号。
 
 ---
 
