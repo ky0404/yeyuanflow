@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RelayScope · 中转站检测</title>
+<link rel="stylesheet" href="/style.css">
+</head><body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">RS</div>
+      <div><div class="bt">RelayScope</div><div class="bs">中转站体检 · 本地运行</div></div>
+    </div>
+
+    <div class="field">
+      <label>接口地址</label>
+      <input id="base" placeholder="https://example.com/v1" value="https://gptzzz.ai/v1">
+    </div>
+    <div class="field">
+      <label>API Key <span class="hint">仅存内存</span></label>
+      <input id="key" type="password" placeholder="sk-...">
+    </div>
+    <div class="field">
+      <label>被测模型</label>
+      <div class="row">
+        <select id="model"><option value="">先填地址与 Key → 拉取</option></select>
+        <button class="mini" id="fetchBtn" title="拉取模型清单">↻</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>对比档位 <span class="hint">逗号分隔，可空</span></label>
+      <input id="tiers" placeholder="gpt-6.1-sol, gpt-6.2-astra">
+    </div>
+    <div class="field">
+      <label>辅助 Key <span class="hint">可选</span></label>
+      <input id="aux" type="password" placeholder="用于跨 Key 权限对比">
+    </div>
+
+    <details class="adv">
+      <summary>高级</summary>
+      <label class="chk"><input type="checkbox" id="heavy"> 重负载项（上下文上限探测，耗时数分钟）</label>
+      <div class="cats" id="cats"></div>
+    </details>
+
+    <button class="go" id="runBtn">开始检测</button>
+    <button class="stop" id="stopBtn" disabled>停止</button>
+    <div class="note">密钥只在内存，不写盘不联网上传。所有请求直连被测站点。</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div id="statusText">待机</div>
+      <div class="progress"><i id="bar"></i></div>
+      <div id="counter">0 / 0</div>
+    </div>
+
+    <section id="hero" class="hero">
+      <h1>把「这个中转站可不可信」变成一张可核验的成绩单</h1>
+      <p>58 项检查，覆盖连通、身份、掺水、智力、参数、稳定、计费、隐私。每一条都带原始证据。</p>
+      <div class="grid3">
+        <div class="feat"><b>身份优先</b>假模型报错指纹、档位同后端判定、tokenizer 指纹、长文校验码读回</div>
+        <div class="feat"><b>掺水可量化</b>隐藏注入体积、system 替换、四次泄漏探针、隐藏工具调用</div>
+        <div class="feat"><b>降级可复现</b>11 题题库 + effort 阶梯 + max_tokens 三写法 + 伪流式时序</div>
+      </div>
+      <div class="warn">填写地址与 Key 后点「开始检测」。全程约 2–4 分钟，重负载项另计。</div>
+    </section>
+
+    <section id="live" class="live hidden">
+      <div class="catgrid" id="catgrid"></div>
+      <div id="items" class="items"></div>
+    </section>
+
+    <section id="result" class="hidden">
+      <div class="verdictbox" id="verdictbox"></div>
+      <div class="bars" id="bars"></div>
+      <div class="actions">
+        <button onclick="openReport()">打开完整报告</button>
+        <button class="ghost" onclick="dlJson()">下载 JSON</button>
+      </div>
+      <div id="fails"></div>
+    </section>
+  </main>
+</div>
+<script src="/app.js"></script>
+</body></html>
