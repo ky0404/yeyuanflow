@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Byte-compile
-        run: python -m compileall -q yeyuanflow run_cli.py run_gui.py mockrelay.py
+        run: python -m compileall -q yeyuanflow run_cli.py run_gui.py run_server.py mockrelay.py
       - name: Offline tests
         run: python tests/test_offline.py
 
@@ -67,4 +67,66 @@ jobs:
           for want in ("A7", "B1", "E1"):
               assert ids.get(want) in ("fail", "warn"), "恶意对照未命中 %s" % want
           assert d["summary"]["critical"] >= 1, "恶意对照未判出致命项"
+          PY
+
+  server:
+    name: 核验服务（py${{ matrix.python-version }}）
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: 上报/核验/防篡改
+        run: python tests/test_server.py
+
+  publish-e2e:
+    name: 上报端到端
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: 生成 → 上报 → 核验
+        run: |
+          python run_server.py --port 8899 --data ./data --token CI_TOKEN --quiet &
+          python mockrelay.py --port 8813 --evil &
+          sleep 2
+          python run_cli.py --base http://127.0.0.1:8813 --model gpt-6-sol \
+            --mode quick --out out_pub --quiet \
+            --publish http://127.0.0.1:8899 --publish-token CI_TOKEN
+          python - <<'PY'
+          import json, urllib.request
+          d = json.load(open("out_pub/report.json"))
+          serial = d["serial"]
+          v = json.load(urllib.request.urlopen("http://127.0.0.1:8899/api/verify/" + serial))
+          print("verify:", v)
+          assert v["ok"] and v["intact"], "核验失败"
+          page = urllib.request.urlopen("http://127.0.0.1:8899/r/" + serial).read().decode()
+          assert 'class="wm"' in page, "报告页缺水印"
+          assert serial in page, "报告页缺流水号"
+          PY
+      - name: 篡改必须被拒
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.error
+          d = json.load(open("out_pub/report.json"))
+          for r in d["results"]:
+              r["status"] = "pass"            # 全部改成通过，编号仍是旧的
+          body = json.dumps(d, ensure_ascii=False).encode()
+          req = urllib.request.Request("http://127.0.0.1:8899/api/publish", data=body,
+                                       method="POST",
+                                       headers={"Content-Type": "application/json",
+                                                "Authorization": "Bearer CI_TOKEN"})
+          try:
+              urllib.request.urlopen(req)
+              raise SystemExit("篡改的报告被接收了，指纹校验失效")
+          except urllib.error.HTTPError as e:
+              print("rejected:", e.code, e.read().decode()[:120])
+              assert e.code == 409
           PY

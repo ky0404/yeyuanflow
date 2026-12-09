@@ -3,6 +3,7 @@
 import argparse, json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from yeyuanflow import checks as C, report as R
+from yeyuanflow import __version__ as VERSION
 from yeyuanflow.core import score_report
 
 
@@ -19,6 +20,10 @@ def main():
     ap.add_argument("--cats", default="")
     ap.add_argument("--heavy", action="store_true")
     ap.add_argument("--out", default="out")
+    ap.add_argument("--publish", default="",
+                    help="报告生成后上报到核验服务，例如 https://yeyuanflow.com")
+    ap.add_argument("--publish-token", default="",
+                    help="上报令牌；留空读环境变量 YSF_PUBLISH_TOKEN")
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--mode", default="full", choices=list(C.MODES),
                     help="quick=16 项快速筛查 / standard=跳过昂贵项 / full=全部")
@@ -55,8 +60,11 @@ def main():
     with open(hp, "w", encoding="utf-8") as f:
         f.write(html)
     jp = os.path.join(a.out, "report.json")
+    serial = R.report_serial(meta, res, s)
     with open(jp, "w", encoding="utf-8") as f:
-        json.dump({"meta": meta, "summary": s, "results": [
+        json.dump({"serial": serial,
+                   "tool": {"name": "YeyuanFlow", "version": VERSION},
+                   "meta": meta, "summary": s, "results": [
             {"id": r.id, "name": r.name, "cat": r.category, "status": r.status,
              "score": round(r.score, 3), "ms": r.ms, "error": r.error, "data": r.data,
              "findings": [x.__dict__ for x in r.findings]} for r in res]},
@@ -73,7 +81,17 @@ def main():
     errs = [(r.id, r.error) for r in res if r.status == "error"]
     for e in errs:
         print("  ?? ERROR %s: %s" % e)
+    print("serial: %s" % serial)
     print("report:", os.path.abspath(hp))
+
+    if a.publish:
+        from yeyuanflow import publish as P
+        try:
+            r = P.report_file(jp, a.publish, a.publish_token or None)
+            print("published: %s%s" % (a.publish.rstrip("/"), r.get("url", "")))
+        except P.PublishError as e:
+            print("publish failed: %s" % e, file=sys.stderr)
+            return 3
 
 
 if __name__ == "__main__":

@@ -2,6 +2,29 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [2.1.0] - 2026-12-10
+
+云端核验版本：报告可以从"本机 HTML"变成"别人能验证的短链"。
+
+### 新增
+
+- `yeyuanflow/serve.py`：报告托管与核验服务（`run_server.py` 启动）。`POST /api/publish` 收报告、
+  `GET /r/<流水号>` 渲染带水印的报告页、`GET /api/verify/<流水号>` 返回机器可读核验结果、
+  `GET /api/report/<流水号>.json` 供第三方复算指纹。
+- **服务端重算指纹**：上报时用报告内容重新算一遍流水号，与报告自称的编号不符即 `409` 拒收，
+  改内容再改编号也追不上。
+- `yeyuanflow/publish.py` + `run_cli.py --publish / --publish-token`：跑完直接上报。
+- 服务端限流（单 IP 每分钟 10 次、每小时 60 次）、单份 8MB 上限、流水号正则校验（挡路径穿越）。
+- 未配 `YSF_PUBLISH_TOKEN` 时服务端进入**只读模式**，上报口 `403`。
+- `tests/test_server.py` 10 项：上报/核验/水印/篡改拒收/错令牌/未知编号/路径穿越/只读模式。
+- `Dockerfile` 与 `docs/CLOUD.md`（systemd、nginx、Docker、备份、计费接法）。
+- `report.json` 增加 `serial` 与 `tool` 字段，报告文件自带编号与版本，便于离线复算。
+- CI 增加 `server`（3.9/3.12）与 `publish-e2e`（含篡改必须被拒）两个 job。
+
+### 变更
+
+- `--version` 输出 2.1.0。
+
 ## [2.0.0] - 2026-12-10
 
 改名与许可变更版本。
