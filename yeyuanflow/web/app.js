@@ -163,8 +163,11 @@
     if (!cfg.model) { setErr("modelErr", "填被测模型，或点「拉取」选一个", "model"); bad = true; }
 
     if (bad) {
+      // 报错要落到具体字段：滚动到可见 + 把焦点送进去，键盘用户才知道改哪
       var first = document.querySelector(".err:not([hidden])");
       if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
+      var field = document.querySelector("[aria-invalid='true']");
+      if (field) { try { field.focus({ preventScroll: true }); } catch (e) { field.focus(); } }
     }
     return !bad;
   }
@@ -483,9 +486,17 @@
             '<div class="serial-box"><code>' + esc(d.serial) + "</code>" +
             '<button class="btn btn-sm" type="button" id="copySerial">复制</button></div></div></div>';
           $("copySerial").addEventListener("click", function () {
-            var t = d.serial;
-            if (navigator.clipboard) navigator.clipboard.writeText(t);
-            toast("已复制 " + t, "ok");
+            var btn = this, code = btn.previousElementSibling, t = d.serial;
+            copyText(t).then(function (ok) {
+              if (ok) {
+                toast("已复制 " + t, "ok");
+                btn.textContent = "已复制";
+                setTimeout(function () { btn.textContent = "复制"; }, 1600);
+              } else {
+                selectNode(code);
+                toast("浏览器不让写剪贴板，已帮你选中，按 Ctrl+C 即可", "warn");
+              }
+            });
           });
         } else {
           out.innerHTML = '<div class="vres is-bad"><span class="vres-ico">!</span><div>' +
@@ -553,6 +564,46 @@
     document.body.appendChild(dlg);
     dlg.addEventListener("close", function () { dlg.remove(); });
     dlg.showModal();
+  }
+
+  /* ---------------- 剪贴板 ---------------- */
+
+  // 复制失败不能装作成功：先试异步剪贴板，被拒就退回 execCommand，再不行就选中让用户自己按 Ctrl+C
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand("copy");
+      ta.remove();
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(
+        function () { return true; },
+        function () { return legacyCopy(text); }
+      );
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  function selectNode(node) {
+    try {
+      var r = document.createRange();
+      r.selectNodeContents(node);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+    } catch (e) {}
   }
 
   /* ---------------- 主题：跟随系统 / 浅色 / 深色 ---------------- */
