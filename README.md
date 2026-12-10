@@ -24,7 +24,7 @@
 
 - key 只落两处：内存 + `%USERPROFILE%\.yeyuanflow\config.json`，不发给任何第三方
 - 换端口：`yeyuanflow.exe --port 9000`；不开浏览器：`--no-browser`
-- 单文件版报 `Could not create temporary directory!`（少数机器 `%TEMP%` 是 8.3 短名）→ 下载 `yeyuanflow-win64.zip` 解压运行
+- 单文件版报 `Could not create temporary directory!`（少数机器 `%TEMP%` 是 8.3 短名，或临时目录不可写）→ 下载 `yeyuanflow-win64.zip` 解压运行，不占用临时目录
 - 提示「已保护你的电脑」→ 更多信息 → 仍要运行（未买代码签名证书的正常现象）
 
 自己打包：`pip install pyinstaller pillow && python build_exe.py`（产物 `dist/yeyuanflow.exe`，约 9 MB）
