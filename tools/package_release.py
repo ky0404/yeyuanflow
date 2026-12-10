@@ -14,6 +14,16 @@ import shutil
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def _utf8_stdout():
+    """Windows CI 的控制台是 cp1252，打印中文会 UnicodeEncodeError。"""
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
+
 DIST = os.path.join(ROOT, "dist")
 SRC_DIR = os.path.join(DIST, "yeyuanflow-dir")
 STAGE = os.path.join(ROOT, "build", "stage")
@@ -51,6 +61,7 @@ USAGE = """烨媛筛流 — AI 中转站可信度检测（Windows 免安装版�
 
 
 def main():
+    _utf8_stdout()
     exe = os.path.join(SRC_DIR, "yeyuanflow-dir.exe")
     if not os.path.isfile(exe):
         raise SystemExit("找不到 %s，先跑 build_exe.py（YF_BUILD_MODE=onedir）" % exe)

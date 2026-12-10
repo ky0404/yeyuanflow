@@ -4,6 +4,7 @@
 用法：python tools/make_icon.py
 """
 import os
+import sys
 
 from PIL import Image, ImageDraw
 
@@ -52,7 +53,16 @@ def draw(size=1024):
     return img
 
 
+def _utf8_stdout():
+    """Windows CI 的控制台是 cp1252，打印中文会 UnicodeEncodeError。"""
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 def main():
+    _utf8_stdout()
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_dir = os.path.join(root, "assets")
     os.makedirs(out_dir, exist_ok=True)

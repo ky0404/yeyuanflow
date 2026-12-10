@@ -11,8 +11,19 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
+def _utf8_stdout():
+    """Windows CI 的控制台是 cp1252，打印中文会 UnicodeEncodeError。"""
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
+
+
 
 def main():
+    _utf8_stdout()
     os.chdir(ROOT)
     sep = ";" if os.name == "nt" else ":"
     icon = os.path.join(ROOT, "assets", "icon.ico")
@@ -46,7 +57,7 @@ def main():
         exe = os.path.join(ROOT, "dist", out_name, "yeyuanflow-dir.exe")
     if not os.path.isfile(exe):
         exe = os.path.join(ROOT, "dist", out_name)
-    print("\n产物：%s  %.2f MB" % (exe, os.path.getsize(exe) / 1048576.0))
+    print("\nartifact: %s  %.2f MB" % (exe, os.path.getsize(exe) / 1048576.0))
     return 0
 
 

@@ -2,6 +2,14 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [2.3.1] - 2026-12-10
+
+### 修复
+
+- Windows CI 上打包失败：`build_exe.py` 末尾 `print` 中文触发
+  `UnicodeEncodeError: 'charmap' codec can't encode characters in position 2-4`（控制台是 cp1252）。
+  exe 本身已构建成功，倒在打印那一行。三个脚本统一 `_utf8_stdout()` 重设输出编码，构建日志改全 ASCII。
+
 ## [2.3.0] - 2026-12-10
 
 从「命令行工具」变成「下载就能用的桌面产品」：一个 exe，一个页面。
