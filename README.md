@@ -10,7 +10,8 @@
 
 ## 下载就能用（Windows）
 
-去 [Releases](https://github.com/ky0404/yeyuanflow/releases/latest) 下 `yeyuanflow.exe`，双击。
+**不用 clone、不用装 Python、不用敲命令。** 去 [Releases](https://github.com/ky0404/yeyuanflow/releases/latest)
+点一下 `yeyuanflow.exe`（约 9 MB），双击它，浏览器自己开。
 
 1. 弹出黑窗口显示 `http://127.0.0.1:8899/`，浏览器自动打开
 2. 填中转站地址（到 `/v1` 结尾，如 `https://gptzzz.ai/v1`）→ 填你的 key → 填模型 id
@@ -26,6 +27,15 @@
 - 换端口：`yeyuanflow.exe --port 9000`；不开浏览器：`--no-browser`
 - 单文件版报 `Could not create temporary directory!`（少数机器 `%TEMP%` 是 8.3 短名，或临时目录不可写）→ 下载 `yeyuanflow-win64.zip` 解压运行，不占用临时目录
 - 提示「已保护你的电脑」→ 更多信息 → 仍要运行（未买代码签名证书的正常现象）
+- 界面右上角切主题：`跟随系统 / 浅色 / 深色`，跟着系统走的那档会随系统实时变化
+
+### 有新版本时
+
+面板启动会问一次 GitHub 有没有新发布（失败就静默，不打扰）。有的话右上角出现
+`↑ 新版本 x.y.z`，点开告诉你：去哪下载、覆盖哪个文件、配置在哪不会丢。
+
+**它不会自己替换正在运行的程序**——Windows 上覆盖运行中的 exe 需要重启，还容易被杀软拦。
+所以是「提示 + 一键跳下载」，你手动覆盖，配置和报告在 `%USERPROFILE%\.yeyuanflow\` 里，不受影响。
 
 自己打包：`pip install pyinstaller pillow && python build_exe.py`（产物 `dist/yeyuanflow.exe`，约 9 MB）
 

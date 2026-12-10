@@ -78,7 +78,10 @@
       $("svcPill").className = "pill is-ok";
       $("svcText").textContent = "本机服务已就绪";
       if (d && d.categories) { state.cats = d.categories; renderCatPick(); }
-      if (d && d.version) $("footStat").textContent = "v" + d.version;
+      if (d && d.version) {
+        state.version = d.version;
+        $("footStat").textContent = "v" + d.version;
+      }
       return d;
     }, function () {
       $("svcPill").className = "pill is-bad";
@@ -552,12 +555,83 @@
     dlg.showModal();
   }
 
+  /* ---------------- 主题：跟随系统 / 浅色 / 深色 ---------------- */
+
+  var THEME_KEY = "yf-theme";
+  var THEME_MODES = ["auto", "light", "dark"];
+  var THEME_LABEL = { auto: "跟随系统", light: "浅色", dark: "深色" };
+  var THEME_ICON = {
+    auto: '<rect x="3" y="4.5" width="18" height="12" rx="2.2" stroke="currentColor" stroke-width="1.6"/>' +
+          '<path d="M9.5 20h5M12 16.5V20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    light: '<circle cx="12" cy="12" r="4.4" stroke="currentColor" stroke-width="1.6"/>' +
+           '<path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6' +
+           'M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    dark: '<path d="M20 13.6A8.3 8.3 0 019.4 4a8.6 8.6 0 1010.6 9.6z" stroke="currentColor" ' +
+          'stroke-width="1.6" stroke-linejoin="round"/>'
+  };
+
+  function themeMode() {
+    try {
+      var t = localStorage.getItem(THEME_KEY);
+      return THEME_MODES.indexOf(t) >= 0 ? t : "auto";
+    } catch (e) { return "auto"; }
+  }
+
+  function applyTheme(mode) {
+    var root = document.documentElement;
+    if (mode === "auto") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", mode);
+    var ico = $("themeIcon");
+    if (ico) ico.innerHTML = THEME_ICON[mode];
+    var label = "主题：" + THEME_LABEL[mode] + "（点击切换）";
+    var b = $("btnTheme");
+    b.setAttribute("aria-label", label);
+    b.title = label;
+    try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
+  }
+
+  function cycleTheme() {
+    var m = themeMode();
+    applyTheme(THEME_MODES[(THEME_MODES.indexOf(m) + 1) % THEME_MODES.length]);
+  }
+
+  /* ---------------- 版本与更新提示 ---------------- */
+
+  function checkUpdate() {
+    var cur = state.version || "0";
+    api("/api/update?current=" + encodeURIComponent(cur), { timeout: 9000 })
+      .then(function (d) {
+        if (!d || !d.ok || !d.newer || !d.latest) return;
+        $("updateText").textContent = "新版本 " + d.latest;
+        var p = $("updatePill");
+        p.hidden = false;
+        p.addEventListener("click", function () { updateDialog(d); });
+      }, function () { /* 查不到就算了，不打扰 */ });
+  }
+
+  function updateDialog(d) {
+    var dlg = document.createElement("dialog");
+    dlg.className = "helpdlg";
+    dlg.innerHTML =
+      "<h2>有新版本 " + esc(d.latest) + "</h2>" +
+      "<p class=\"vres-d\">当前 " + esc(state.version || "—") + "。新版本改了什么、修了什么，都在发布页里。</p>" +
+      "<p class=\"hint\">更新不会自己动手：点下面的按钮去下载新包，解压覆盖旧的 <code>yeyuanflow.exe</code> 即可，" +
+      "配置和报告存在 <code>%USERPROFILE%\\.yeyuanflow\\</code>，不会丢。</p>" +
+      "<form method=\"dialog\" class=\"row\" style=\"margin-top:var(--s4)\">" +
+      "<a class=\"btn btn-primary\" href=\"" + esc(d.url || "#") + "\" target=\"_blank\" rel=\"noopener\">去下载</a>" +
+      "<button class=\"btn\" value=\"ok\">以后再说</button></form>";
+    document.body.appendChild(dlg);
+    dlg.addEventListener("close", function () { dlg.remove(); });
+    dlg.showModal();
+  }
+
   /* ---------------- bind ---------------- */
 
   function bind() {
     $("form").addEventListener("submit", startRun);
     $("btnProbe").addEventListener("click", probeModels);
     $("btnHelp").addEventListener("click", help);
+    $("btnTheme").addEventListener("click", cycleTheme);
     $("errRetry").addEventListener("click", function () { show("stateEmpty"); });
     $("btnReport").addEventListener("click", openReport);
     $("btnJson").addEventListener("click", downloadJson);
@@ -615,8 +689,13 @@
   }
 
   function boot() {
+    applyTheme(themeMode());
     bind();
-    health().then(loadConfig).catch(function () {
+    health().then(function (d) {
+      loadConfig();
+      checkUpdate();
+      return d;
+    }).catch(function () {
       setTimeout(function () { health().catch(function () {}); }, 2500);
     });
   }

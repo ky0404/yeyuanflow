@@ -10,6 +10,7 @@ import json
 import os
 import threading
 import time
+import urllib.request
 import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -91,6 +92,50 @@ JOBS = {}
 LOCK = threading.Lock()
 
 
+# ---------------------------------------------------------------- 版本更新检查
+# 只读 GitHub 公开 Releases，匿名请求，失败一律静默（不打扰用户，不影响检测）。
+_RELEASES_URL = "https://github.com/ky0404/yeyuanflow/releases/latest"
+_UPDATE_API = "https://api.github.com/repos/ky0404/yeyuanflow/releases/latest"
+_UPDATE_TTL = 6 * 3600
+_UPDATE_CACHE = {"at": 0.0, "data": None}
+
+
+def _ver_tuple(v):
+    out = []
+    for part in str(v).lstrip("vV").split("."):
+        num = ""
+        for ch in part:
+            if not ch.isdigit():
+                break
+            num += ch
+        out.append(int(num) if num else 0)
+    return tuple(out)
+
+
+def latest_release():
+    now = time.time()
+    if _UPDATE_CACHE["data"] and now - _UPDATE_CACHE["at"] < _UPDATE_TTL:
+        return _UPDATE_CACHE["data"]
+    info = {"ok": False, "reason": "unreachable"}
+    try:
+        req = urllib.request.Request(_UPDATE_API, headers={
+            "User-Agent": "yeyuanflow/" + __version__,
+            "Accept": "application/vnd.github+json",
+        })
+        with urllib.request.urlopen(req, timeout=6) as r:
+            data = json.loads(r.read().decode("utf-8", "replace"))
+        tag = str(data.get("tag_name") or "").strip()
+        if tag:
+            info = {"ok": True, "latest": tag.lstrip("vV"),
+                    "url": data.get("html_url") or _RELEASES_URL,
+                    "notes": (data.get("body") or "")[:600],
+                    "published": data.get("published_at") or ""}
+    except Exception as e:                      # 断网/限流/被墙都走这里
+        info = {"ok": False, "reason": type(e).__name__}
+    _UPDATE_CACHE.update({"at": now, "data": info})
+    return info
+
+
 def _json(h, obj, code=200):
     b = json.dumps(obj, ensure_ascii=False).encode("utf-8")
     h.send_response(code)
@@ -141,8 +186,9 @@ class Handler(BaseHTTPRequestHandler):
                 "checks": len(C.CHECKS),
                 "categories": [{"key": k, "name": n, "weight": w} for k, n, w in CATEGORIES],
             })
-        if p == "/api/checks":
-            return _json(self, [{"id": s["id"], "name": s["name"], "cat": s["cat"],
+        if p == "/api/update":
+            return self._update(q)
+        if p == "/api/checks":            return _json(self, [{"id": s["id"], "name": s["name"], "cat": s["cat"],
                                  "weight": s["weight"], "slow": s["slow"],
                                  "modes": [m for m in C.MODES if C.in_mode(s, m)]}
                                 for s in C.CHECKS])
@@ -218,6 +264,14 @@ class Handler(BaseHTTPRequestHandler):
             cfg.pop("key", None)
         ok = save_config(cfg)
         return _json(self, {"ok": ok, "has_key": bool(cfg.get("key"))})
+
+    def _update(self, q):
+        cur = (q.get("current") or [__version__])[0]
+        info = latest_release()
+        out = dict(info)
+        out["current"] = cur
+        out["newer"] = bool(info.get("ok") and _ver_tuple(info["latest"]) > _ver_tuple(cur))
+        return _json(self, out)
 
     def _models(self, q):
         base = (q.get("base") or [""])[0]

@@ -53,7 +53,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #0b0d11;
     --bg-subtle: #11141a;
     --bg-card: #14171e;
@@ -115,7 +115,13 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* .pill/.state 等都设了 display，UA 的 [hidden]{display:none} 会被压掉，这里补回来 */
+[hidden] { display: none !important; }
+
 html { -webkit-text-size-adjust: 100%; }
+:root:not([data-theme]) { color-scheme: light dark; }
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
 
 body {
   margin: 0;
@@ -205,6 +211,10 @@ body {
 }
 .dot { width: 6px; height: 6px; border-radius: var(--r-full); background: var(--fg-faint); }
 .pill.is-ok .dot { background: var(--success); }
+.pill-btn { cursor: pointer; border-color: var(--primary); color: var(--primary);
+  background: var(--primary-soft); font-weight: 600; }
+.pill-btn:hover { background: color-mix(in srgb, var(--primary) 16%, transparent); }
+.pill-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .pill.is-bad .dot { background: var(--danger); }
 
 .wrap {
@@ -753,5 +763,42 @@ body {
     animation-iteration-count: 1;
     transition-duration: 0.01ms;
     scroll-behavior: auto;
+  }
+}
+
+/* ---------- 模态（怎么用 / 更新提示） ---------- */
+dialog.helpdlg {
+  width: min(560px, calc(100vw - 32px));
+  margin: auto;
+  padding: var(--s5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-card);
+  color: var(--fg);
+  box-shadow: var(--shadow-3);
+}
+dialog.helpdlg::backdrop { background: rgba(8, 10, 14, 0.46); backdrop-filter: blur(2px); }
+dialog.helpdlg h2 { margin: 0 0 var(--s3); font-size: var(--t-xl); line-height: 1.4; }
+dialog.helpdlg ol { margin: 0 0 var(--s3); padding-left: 1.25em; }
+dialog.helpdlg li { margin: var(--s1) 0; font-size: var(--t-md); line-height: 1.7; }
+dialog.helpdlg p { margin: 0 0 var(--s3); font-size: var(--t-md); line-height: 1.7; color: var(--fg-muted); }
+dialog.helpdlg p.hint { font-size: var(--t-sm); color: var(--fg-faint); }
+dialog.helpdlg code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px; padding: 1px 5px; border-radius: var(--r-sm);
+  background: var(--bg-subtle); border: 1px solid var(--border); color: var(--fg);
+  word-break: break-all;
+}
+dialog.helpdlg .row { display: flex; gap: var(--s2); align-items: center; }
+dialog.helpdlg .row .btn { flex: 0 0 auto; }
+dialog.helpdlg a.btn { text-decoration: none; }
+
+/* 尊重系统「减少动态效果」 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
