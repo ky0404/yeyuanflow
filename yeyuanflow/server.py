@@ -529,17 +529,44 @@ class _ResultShim(object):
         self.score = d.get("score", 0)
 
 
+class _Server(ThreadingHTTPServer):
+    # Windows 上 SO_REUSEADDR 允许两个进程绑同一端口，请求随机落到旧进程，
+    # 表现为「刷新一下界面就变了」。这里禁掉复用，端口被占就让 bind 直接失败。
+    allow_reuse_address = False
+    daemon_threads = True
+
+
+def _already_running(host, port):
+    """端口上跑的是不是本程序。是的话返回版本号，否则 None。"""
+    try:
+        with urllib.request.urlopen("http://%s:%d/api/health" % (host, port), timeout=2.0) as r:
+            d = json.loads(r.read().decode("utf-8"))
+        if isinstance(d, dict) and d.get("ok") and d.get("version"):
+            return str(d["version"])
+    except Exception:
+        return None
+    return None
+
+
 def serve(host="127.0.0.1", port=8899, open_browser=True, strict_port=True):
     srv = None
     last = None
     for p in range(port, port + (1 if strict_port else 20)):
         try:
-            srv = ThreadingHTTPServer((host, p), Handler)
+            srv = _Server((host, p), Handler)
             port = p
             break
         except OSError as e:
             last = e
             srv = None
+            # 端口被占：先看是不是已经在跑的自己，是就直接把浏览器指过去
+            running = _already_running(host, p)
+            if running:
+                url = "http://%s:%d/" % (host, p)
+                print("烨媛筛流 已经在运行（%s）： %s" % (running, url))
+                if open_browser:
+                    webbrowser.open(url)
+                return
     if srv is None:
         raise RuntimeError("端口 %d 被占用：%s" % (port, last))
     url = "http://%s:%d/" % (host, port)
