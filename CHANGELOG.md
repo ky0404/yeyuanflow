@@ -2,6 +2,20 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [2.4.2] - 2026-12-10
+
+数据目录写不进去时不再直接报错，自己换地方。
+
+### 修复
+
+- **数据目录自动降级**：启动时依次试 `%YEYUANFLOW_HOME%` → `%LOCALAPPDATA%\yeyuanflow` →
+  `~/.yeyuanflow` → 程序同目录 `data/` → `%TEMP%\yeyuanflow`，用真实写文件验证而不是只看
+  `makedirs` 是否成功。有些加固过的机器会拦住陌生 exe 往家目录写，以前会直接导致
+  「存档失败：[Errno 13] Permission denied」，现在自动退到下一个可写目录，配置和存档都能落地。
+- **存档失败的提示可操作**：真的一处都写不进去时，文案里带上目录路径，并说明两条出路
+  （安全软件加信任 / 设 `YEYUANFLOW_HOME`），不再只甩一个 errno。
+- `GET /api/health` 增加 `home` 字段，排障时一眼看到现在用的是哪个目录。
+
 ## [2.4.1] - 2026-12-10
 
 修「复制按钮假装成功」，并补上端到端回归测试。

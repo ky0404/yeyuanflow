@@ -7,6 +7,7 @@
 """
 import hashlib
 import json
+import sys
 import os
 import threading
 import time
@@ -24,7 +25,51 @@ from . import report as R
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, "web")
 
-HOME_DIR = os.path.join(os.path.expanduser("~"), ".yeyuanflow")
+def _writable(d):
+    """能不能在这个目录里建文件——被杀的加固机器上，光 os.makedirs 成功不算数。"""
+    try:
+        os.makedirs(d, exist_ok=True)
+        probe = os.path.join(d, ".write_test")
+        with open(probe, "w", encoding="utf-8") as f:
+            f.write("ok")
+        os.remove(probe)
+        return True
+    except Exception:
+        return False
+
+
+def _pick_home():
+    """找一个真能写的数据目录。
+
+    顺序：显式设置 > 用户本地数据 > 用户家目录 > 程序自己旁边 > 临时目录。
+    有些机器的防护软件会拦住陌生 exe 往家目录写，这时候要能自己退到下一个，
+    而不是让用户看见「存档失败：[Errno 13]」。
+    """
+    env = os.environ.get("YEYUANFLOW_HOME")
+    cands = []
+    if env:
+        cands.append(env)
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        cands.append(os.path.join(local, "yeyuanflow"))
+    cands.append(os.path.join(os.path.expanduser("~"), ".yeyuanflow"))
+    try:
+        exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+        cands.append(os.path.join(exe_dir, "data"))
+    except Exception:
+        pass
+    import tempfile
+    try:
+        cands.append(os.path.join(tempfile.gettempdir(), "yeyuanflow"))
+    except Exception:
+        pass
+    for d in cands:
+        if d and _writable(d):
+            return d
+    return cands[1] if len(cands) > 1 else cands[0]
+
+
+HOME_DIR = _pick_home()
 CONFIG_PATH = os.path.join(HOME_DIR, "config.json")
 REPORT_DIR = os.path.join(HOME_DIR, "reports")
 
@@ -183,6 +228,7 @@ class Handler(BaseHTTPRequestHandler):
             return _json(self, {
                 "ok": True,
                 "version": __version__,
+                "home": HOME_DIR,
                 "checks": len(C.CHECKS),
                 "categories": [{"key": k, "name": n, "weight": w} for k, n, w in CATEGORIES],
             })
@@ -439,7 +485,10 @@ class Handler(BaseHTTPRequestHandler):
                       encoding="utf-8") as f:
                 json.dump(rec, f, ensure_ascii=False)
         except Exception as e:
-            return _json(self, {"ok": False, "error": "存档失败：%s" % e})
+            return _json(self, {"ok": False, "error": (
+                "存档失败：%s。报告存放目录 %s 写不进去——常见原因是安全软件拦了本程序，"
+                "把它加入信任列表，或用环境变量 YEYUANFLOW_HOME 指定一个可写目录。"
+                % (e, HOME_DIR))})
         return _json(self, {"ok": True, "serial": serial, "hash": fp,
                             "local": True,
                             "verifyUrl": "http://127.0.0.1:%d/#verify" % self.server.server_address[1]})
