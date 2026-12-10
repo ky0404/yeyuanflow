@@ -24,6 +24,7 @@
 | ![空态](docs/img/panel-empty.png) | ![结果](docs/img/panel-result.png) | ![核验](docs/img/panel-verify.png) | ![移动](docs/img/panel-mobile.png) |
 
 - key 只落两处：内存 + `%USERPROFILE%\.yeyuanflow\config.json`，不发给任何第三方
+- 唯一的外发请求是**更新检查**：向 `api.github.com` 问一次最新版本号，只带 `User-Agent: yeyuanflow/x.y.z`，不带 key、不带站点、不带任何本地信息；查不到就静默跳过
 - 换端口：`yeyuanflow.exe --port 9000`；不开浏览器：`--no-browser`
 - 单文件版报 `Could not create temporary directory!`（少数机器 `%TEMP%` 是 8.3 短名，或临时目录不可写）→ 下载 `yeyuanflow-win64.zip` 解压运行，不占用临时目录
 - 提示「已保护你的电脑」→ 更多信息 → 仍要运行（未买代码签名证书的正常现象）
