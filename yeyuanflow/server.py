@@ -1,15 +1,32 @@
 # -*- coding: utf-8 -*-
-"""Local HTTP server: static UI + JSON API. Binds 127.0.0.1 only."""
-import json, os, threading, time, uuid, webbrowser
+"""Local HTTP server: single-page UI + JSON API. Binds 127.0.0.1 only.
+
+设计约束：
+- 只监听回环地址，Key 只在内存与本机配置里，永不出现在返回给浏览器的响应中。
+- 静态资源三路取：磁盘 / pkgutil / zipapp，保证 exe 打包后仍能读到。
+"""
+import hashlib
+import json
+import os
+import threading
+import time
+import uuid
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
+from . import __version__
 from . import checks as C
-from .core import score_report, Client
+from .core import CATEGORIES, score_report, Client
 from . import report as R
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, "web")
+
+HOME_DIR = os.path.join(os.path.expanduser("~"), ".yeyuanflow")
+CONFIG_PATH = os.path.join(HOME_DIR, "config.json")
+REPORT_DIR = os.path.join(HOME_DIR, "reports")
+
 
 def _read_asset(name):
     """Read a static asset from disk, or from inside a zipapp archive."""
@@ -40,6 +57,34 @@ def _read_asset(name):
     return None
 
 
+def _canon(obj):
+    return json.dumps(obj, sort_keys=True, ensure_ascii=False,
+                      separators=(",", ":")).encode("utf-8")
+
+
+def _fingerprint(payload):
+    return hashlib.sha256(_canon(payload)).hexdigest()
+
+
+def load_config():
+    try:
+        with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_config(cfg):
+    try:
+        os.makedirs(HOME_DIR, exist_ok=True)
+        tmp = CONFIG_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, CONFIG_PATH)
+        return True
+    except Exception:
+        return False
 
 
 JOBS = {}
@@ -61,13 +106,19 @@ def _text(h, s, ctype="text/html; charset=utf-8", code=200):
     h.send_response(code)
     h.send_header("Content-Type", ctype)
     h.send_header("Content-Length", str(len(b)))
+    h.send_header("Cache-Control", "no-store")
     h.end_headers()
     h.wfile.write(b)
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "烨媛筛流/1.0"
+    server_version = "YeyuanFlow/" + __version__
+    sys_version = ""
     protocol_version = "HTTP/1.1"
+
+    def version_string(self):
+        # HTTP 头必须是 latin-1，中文会直接抛 UnicodeEncodeError
+        return self.server_version
 
     def log_message(self, fmt, *args):
         pass
@@ -77,24 +128,34 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         p = u.path
         q = parse_qs(u.query)
-        if p == "/" or p == "/index.html":
+        if p in ("/", "/index.html"):
             return self._file("index.html", "text/html; charset=utf-8")
         if p in ("/app.js", "/style.css"):
-            ct = "application/javascript; charset=utf-8" if p.endswith(".js") else "text/css; charset=utf-8"
+            ct = ("application/javascript; charset=utf-8" if p.endswith(".js")
+                  else "text/css; charset=utf-8")
             return self._file(p[1:], ct)
         if p == "/api/health":
-            return _json(self, {"ok": True, "checks": len(C.CHECKS)})
+            return _json(self, {
+                "ok": True,
+                "version": __version__,
+                "checks": len(C.CHECKS),
+                "categories": [{"key": k, "name": n, "weight": w} for k, n, w in CATEGORIES],
+            })
         if p == "/api/checks":
             return _json(self, [{"id": s["id"], "name": s["name"], "cat": s["cat"],
                                  "weight": s["weight"], "slow": s["slow"],
                                  "modes": [m for m in C.MODES if C.in_mode(s, m)]}
                                 for s in C.CHECKS])
+        if p == "/api/config":
+            return self._config_get()
         if p == "/api/models":
             return self._models(q)
         if p == "/api/progress":
             return self._progress(q)
         if p == "/api/report":
             return self._report(q)
+        if p == "/api/verify":
+            return self._verify(q)
         return _text(self, "not found", "text/plain", 404)
 
     def _file(self, name, ctype):
@@ -121,12 +182,46 @@ class Handler(BaseHTTPRequestHandler):
                 j["stop"] = True
                 return _json(self, {"ok": True})
             return _json(self, {"error": "no job"}, 404)
+        if u.path == "/api/config":
+            return self._config_post(body)
+        if u.path == "/api/publish":
+            return self._publish(body)
         return _json(self, {"error": "not found"}, 404)
 
     # ---------------- api impl ----------------
+    def _config_get(self):
+        cfg = load_config()
+        return _json(self, {
+            "base": cfg.get("base", ""),
+            "model": cfg.get("model", ""),
+            "mode": cfg.get("mode", "quick"),
+            "tiers": cfg.get("tiers", ""),
+            "timeout": cfg.get("timeout", 120),
+            "has_key": bool(cfg.get("key")),
+            "saved_any": bool(cfg),
+        })
+
+    def _config_post(self, body):
+        cfg = load_config()
+        for k in ("base", "model", "mode", "tiers"):
+            if k in body:
+                cfg[k] = str(body.get(k) or "")
+        if "timeout" in body:
+            try:
+                cfg["timeout"] = max(10, min(600, int(body.get("timeout") or 120)))
+            except Exception:
+                cfg["timeout"] = 120
+        if body.get("remember"):
+            if body.get("key"):
+                cfg["key"] = str(body["key"]).strip()
+        else:
+            cfg.pop("key", None)
+        ok = save_config(cfg)
+        return _json(self, {"ok": ok, "has_key": bool(cfg.get("key"))})
+
     def _models(self, q):
         base = (q.get("base") or [""])[0]
-        key = (q.get("key") or [""])[0]
+        key = (q.get("key") or [""])[0] or load_config().get("key", "")
         if not base:
             return _json(self, {"error": "base required"}, 400)
         try:
@@ -140,38 +235,63 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             return _json(self, {"error": "%s: %s" % (type(e).__name__, e)})
 
+    def _selection(self, mode, cats):
+        sel = [s for s in C.CHECKS if C.in_mode(s, mode)]
+        if cats:
+            sel = [s for s in sel if s["cat"] in cats]
+        return sel
+
     def _run(self, body):
         base = (body.get("base") or "").strip()
-        key = (body.get("key") or "").strip()
+        key = (body.get("key") or "").strip() or load_config().get("key", "")
         model = (body.get("model") or "").strip()
+        mode = body.get("mode") or "quick"
         if not base or not model:
             return _json(self, {"error": "base 与 model 必填"}, 400)
+        if not key:
+            return _json(self, {"error": "缺少 API Key"}, 400)
         tiers = [t.strip() for t in (body.get("tiers") or "").split(",") if t.strip()]
         only = body.get("only") or None
-        cats = body.get("categories") or None
+        cats = [c for c in (body.get("categories") or []) if c] or None
         heavy = bool(body.get("heavy"))
         aux = (body.get("aux_key") or "").strip() or None
+
+        sel = self._selection(mode, cats)
         jid = uuid.uuid4().hex[:12]
-        job = {"id": jid, "state": "running", "done": 0, "total": len(C.CHECKS),
+        by_cat = {}
+        for k, n, w in CATEGORIES:
+            n_sel = len([s for s in sel if s["cat"] == k])
+            if n_sel:
+                by_cat[k] = {"done": 0, "total": n_sel}
+        job = {"id": jid, "state": "running", "done": 0, "total": len(sel),
                "current": "", "started": time.time(), "stop": False,
-               "results": [], "summary": None,
-               "meta": {"base": base, "model": model, "mode": (body.get("mode") or "full")},
+               "results": [], "live": [], "by_category": by_cat,
+               "percent": 0, "summary": None,
+               "meta": {"base": base, "model": model, "mode": mode},
                "elapsed": 0}
         JOBS[jid] = job
-        ctx = C.Ctx(base, key, model, tiers=tiers, protocol=(body.get("protocol") or "openai"),
+        ctx = C.Ctx(base, key, model, tiers=tiers,
+                    protocol=(body.get("protocol") or "openai"),
                     aux_key=aux, timeout=body.get("timeout") or 120, heavy=heavy,
-                    mode=(body.get("mode") or "full"))
+                    mode=mode)
 
-        # resolve model list early (A1 also does it; cheap)
         def progress(i, total, r):
             job["done"] = i
             job["total"] = total
             job["current"] = "%s %s" % (r.id, r.name)
+            job["elapsed"] = round(time.time() - job["started"], 1)
+            job["percent"] = int(min(100, round(i * 100.0 / total))) if total else 0
             job["results"].append({"id": r.id, "name": r.name, "cat": r.category,
                                    "status": r.status, "score": round(r.score, 3),
                                    "ms": r.ms,
                                    "findings": [{"ok": f.ok, "severity": f.severity,
                                                  "title": f.title} for f in r.findings]})
+            live = {"id": r.id, "name": r.name, "status": r.status,
+                    "score": r.score, "ms": r.ms}
+            job["live"] = (job["live"] + [live])[-24:]
+            b = job["by_category"].get(r.category)
+            if b:
+                b["done"] = min(b["total"], b["done"] + 1)
 
         def worker():
             try:
@@ -183,7 +303,7 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     ctx.models = []
                 res = C.run_all(ctx, on_progress=progress, only=only, categories=cats,
-                                mode=(body.get("mode") or "full"))
+                                mode=mode)
                 s = score_report(res)
                 job["summary"] = s
                 job["results_full"] = [
@@ -194,35 +314,40 @@ class Handler(BaseHTTPRequestHandler):
                 job["elapsed"] = round(time.time() - job["started"], 1)
                 job["meta"]["model_count"] = len(ctx.models)
                 job["meta"]["elapsed"] = job["elapsed"]
-                job["state"] = "done"
+                job["meta"]["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+                job["meta"]["serial"] = R.report_serial(job["meta"], res, s)
+                job["state"] = "stopped" if job["stop"] else "done"
+                if job["stop"]:
+                    job["state"] = "stopped"
             except Exception as e:
                 job["state"] = "error"
                 job["error"] = "%s: %s" % (type(e).__name__, e)
 
         threading.Thread(target=worker, daemon=True).start()
-        return _json(self, {"job": jid, "total": job["total"]})
+        return _json(self, {"job": jid, "total": len(sel), "meta": job["meta"]})
 
     def _progress(self, q):
         jid = (q.get("job") or [""])[0]
         j = JOBS.get(jid)
         if not j:
             return _json(self, {"error": "no job"}, 404)
-        out = {k: j.get(k) for k in ("id", "state", "done", "total", "current", "elapsed", "error")}
+        out = {k: j.get(k) for k in ("id", "state", "done", "total", "current",
+                                     "elapsed", "error", "percent", "by_category",
+                                     "live", "summary", "meta")}
         out["results"] = j.get("results", [])
-        out["summary"] = j.get("summary")
         return _json(self, out)
 
     def _report(self, q):
         jid = (q.get("job") or [""])[0]
         fmt = (q.get("format") or ["html"])[0]
         j = JOBS.get(jid)
-        if not j or j["state"] != "done":
+        if not j or j.get("state") not in ("done", "stopped"):
             return _text(self, "job not ready", "text/plain", 404)
         if fmt == "json":
             b = json.dumps({"meta": j["meta"], "summary": j["summary"],
-                            "results": j.get("results_full", [])}, ensure_ascii=False, indent=2)
+                            "results": j.get("results_full", [])},
+                           ensure_ascii=False, indent=2)
             return _text(self, b, "application/json; charset=utf-8")
-        # rebuild Result objects for renderer
         from .core import Result, Finding
         objs = []
         for d in j.get("results_full", []):
@@ -235,14 +360,90 @@ class Handler(BaseHTTPRequestHandler):
         page = R.render_html(j["meta"], objs, j["summary"], jid)
         return _text(self, page, "text/html; charset=utf-8")
 
+    # ---------------- publish / verify ----------------
+    def _publish(self, body):
+        jid = body.get("job")
+        j = JOBS.get(jid)
+        if not j or j.get("state") not in ("done", "stopped"):
+            return _json(self, {"ok": False, "error": "报告还没生成完"}, 400)
+        payload = {"meta": j["meta"], "summary": j["summary"],
+                   "results": j.get("results_full", [])}
+        serial = R.report_serial(
+            j["meta"],
+            [_ResultShim(d) for d in j.get("results_full", [])],
+            j["summary"])
+        fp = _fingerprint(payload)
+        rec = {"serial": serial, "hash": fp,
+               "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+               "site": j["meta"].get("base", ""), "model": j["meta"].get("model", ""),
+               "overall": (j["summary"] or {}).get("overall"),
+               "verdict": (j["summary"] or {}).get("verdict"),
+               "payload": payload}
+        try:
+            os.makedirs(REPORT_DIR, exist_ok=True)
+            with open(os.path.join(REPORT_DIR, serial + ".json"), "w",
+                      encoding="utf-8") as f:
+                json.dump(rec, f, ensure_ascii=False)
+        except Exception as e:
+            return _json(self, {"ok": False, "error": "存档失败：%s" % e})
+        return _json(self, {"ok": True, "serial": serial, "hash": fp,
+                            "local": True,
+                            "verifyUrl": "http://127.0.0.1:%d/#verify" % self.server.server_address[1]})
 
-def serve(host="127.0.0.1", port=8899, open_browser=True):
-    srv = ThreadingHTTPServer((host, port), Handler)
+    def _verify(self, q):
+        serial = (q.get("serial") or [""])[0].strip().upper()
+        if not serial:
+            return _json(self, {"found": False})
+        path = os.path.join(REPORT_DIR, serial + ".json")
+        if not os.path.isfile(path):
+            return _json(self, {"found": False, "serial": serial})
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                rec = json.load(f)
+        except Exception as e:
+            return _json(self, {"found": True, "intact": False, "error": str(e)})
+        actual = _fingerprint(rec.get("payload"))
+        return _json(self, {
+            "found": True,
+            "intact": actual == rec.get("hash"),
+            "serial": serial,
+            "hash_expected": rec.get("hash"),
+            "hash_actual": actual,
+            "site": rec.get("site"),
+            "model": rec.get("model"),
+            "overall": rec.get("overall"),
+            "verdict": rec.get("verdict"),
+            "created_at": rec.get("created_at"),
+        })
+
+
+class _ResultShim(object):
+    """report_serial 只需要 id/status/score 三个属性。"""
+
+    def __init__(self, d):
+        self.id = d.get("id", "")
+        self.status = d.get("status", "")
+        self.score = d.get("score", 0)
+
+
+def serve(host="127.0.0.1", port=8899, open_browser=True, strict_port=True):
+    srv = None
+    last = None
+    for p in range(port, port + (1 if strict_port else 20)):
+        try:
+            srv = ThreadingHTTPServer((host, p), Handler)
+            port = p
+            break
+        except OSError as e:
+            last = e
+            srv = None
+    if srv is None:
+        raise RuntimeError("端口 %d 被占用：%s" % (port, last))
     url = "http://%s:%d/" % (host, port)
     print("烨媛筛流 已启动： %s" % url)
-    print("密钥只在内存中，不落盘、不上传。Ctrl+C 停止。")
+    print("密钥只在本机，不出现在任何返回给浏览器的响应里。Ctrl+C 停止。")
     if open_browser:
-        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

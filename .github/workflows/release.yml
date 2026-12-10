@@ -1,0 +1,82 @@
+name: Release
+
+# 打个 tag 就出包：GitHub 上直接下载 dist 里的 exe，不用自己装 Python。
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-exe:
+    name: 打包 Windows 免安装版
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: 装打包依赖
+        run: python -m pip install --upgrade pip pyinstaller pillow
+
+      - name: 生成图标
+        run: python tools/make_icon.py
+
+      - name: 单文件 exe
+        run: python build_exe.py
+
+      - name: 目录版（单文件解压失败时的退路）
+        env:
+          YF_BUILD_MODE: onedir
+        run: python build_exe.py
+
+      - name: 组装 zip
+        run: python tools/package_release.py
+
+      - name: 冒烟：起服务、抓三个端点
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\yeyuanflow-dir\yeyuanflow-dir.exe" `
+            -ArgumentList "--port","8911","--no-browser" -PassThru
+          Start-Sleep -Seconds 6
+          $ok = 0
+          foreach ($u in @("/", "/app.js", "/api/health")) {
+            $r = Invoke-WebRequest -Uri "http://127.0.0.1:8911$u" -UseBasicParsing -TimeoutSec 10
+            Write-Host "$u -> $($r.StatusCode) $($r.RawContentLength)"
+            if ($r.StatusCode -eq 200) { $ok++ }
+          }
+          Stop-Process -Id $p.Id -Force
+          if ($ok -ne 3) { throw "冒烟未通过：$ok/3" }
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v5
+        with:
+          name: yeyuanflow-windows
+          path: |
+            dist/yeyuanflow.exe
+            dist/yeyuanflow-win64.zip
+          if-no-files-found: error
+
+      - name: 挂到 Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/yeyuanflow.exe
+            dist/yeyuanflow-win64.zip
+          generate_release_notes: true
+          body: |
+            ## 下载哪个
+            - `yeyuanflow.exe` —— 单文件，双击就用（推荐）
+            - `yeyuanflow-win64.zip` —— 解压后双击 `yeyuanflow.exe`；
+              如果单文件版报 `Could not create temporary directory!`（少数机器 %TEMP% 是 8.3 短名），用这个
+
+            ## 第一次运行
+            浏览器会自动打开 `http://127.0.0.1:8899/`。填中转站地址（到 `/v1` 结尾）、
+            你的 key、模型 id，点「开始检测」。全程只在本机，key 不出这台电脑。
+
+            Windows 提示「已保护你的电脑」→ 更多信息 → 仍要运行（未买代码签名证书的正常现象）。

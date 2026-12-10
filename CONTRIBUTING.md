@@ -58,7 +58,7 @@ def x1(ctx, r):
 - 提交前跑：
 
 ```bash
-python -m compileall -q yeyuanflow run_cli.py run_gui.py mockrelay.py
+python -m compileall -q yeyuanflow run_cli.py run_server.py mockrelay.py app.py build_exe.py tools
 python tests/test_offline.py
 ```
 

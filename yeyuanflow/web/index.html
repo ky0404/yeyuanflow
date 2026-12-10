@@ -1,84 +1,279 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>烨媛筛流 · 中转站检测</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="烨媛筛流：在本机检测 AI API 中转站是否掺水、降智、号池逆向。全程本地运行，密钥不出这台电脑。">
+<title>烨媛筛流 · 中转站可信度检测</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b5bfd'/%3E%3Cpath d='M8 11h16l-6 10h-4z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css">
-</head><body>
-<div class="app">
-  <aside class="side">
-    <div class="brand">
-      <div class="logo">RS</div>
-      <div><div class="bt">烨媛筛流</div><div class="bs">中转站体检 · 本地运行</div></div>
-    </div>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主内容</a>
 
-    <div class="field">
-      <label>接口地址</label>
-      <input id="base" placeholder="https://example.com/v1" value="https://gptzzz.ai/v1">
+<header class="hdr">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 6h16l-6 8v6l-4 2v-8L4 6z" fill="currentColor"/>
+      </svg>
     </div>
-    <div class="field">
-      <label>API Key <span class="hint">仅存内存</span></label>
-      <input id="key" type="password" placeholder="sk-...">
+    <div class="brand-t">
+      <h1 class="brand-name">烨媛筛流</h1>
+      <span class="brand-sub">中转站可信度检测 · 全程本机运行</span>
     </div>
-    <div class="field">
-      <label>被测模型</label>
-      <div class="row">
-        <select id="model"><option value="">先填地址与 Key → 拉取</option></select>
-        <button class="mini" id="fetchBtn" title="拉取模型清单">↻</button>
+  </div>
+  <div class="hdr-right">
+    <span class="pill" id="svcPill"><i class="dot" aria-hidden="true"></i><span id="svcText">连接本机服务…</span></span>
+    <button class="btn btn-ghost btn-sm" id="btnHelp" type="button">怎么用</button>
+  </div>
+</header>
+
+<div class="banner" id="offlineBanner" hidden role="status">网络已断开，正在自动重试…</div>
+
+<main id="main" class="wrap">
+  <div class="grid">
+
+    <aside class="aside">
+      <section class="card" aria-labelledby="formTitle">
+        <div class="card-hd">
+          <h2 id="formTitle">检测设置</h2>
+          <span class="pill" id="cfgPill" hidden>已载入上次设置</span>
+        </div>
+        <div class="card-bd">
+          <form id="form" novalidate>
+
+            <div class="field">
+              <p class="step"><span>01</span> 中转站地址</p>
+              <label class="sr-only" for="base">中转站接口地址</label>
+              <input class="input mono" id="base" name="base" type="text" inputmode="url"
+                     placeholder="https://example.com/v1" autocomplete="off" spellcheck="false"
+                     aria-describedby="baseHint baseErr">
+              <p class="hint" id="baseHint">填到 <code>/v1</code> 结尾。不带 /v1 也行，会自动补。</p>
+              <p class="err" id="baseErr" role="alert" hidden></p>
+            </div>
+
+            <div class="field">
+              <p class="step"><span>02</span> API Key</p>
+              <div class="row">
+                <label class="sr-only" for="key">API Key</label>
+                <input class="input mono" id="key" name="key" type="password"
+                       placeholder="sk-..." autocomplete="off" spellcheck="false"
+                       aria-describedby="keyHint keyErr">
+                <button class="btn btn-icon" id="eye" type="button" aria-label="显示密钥" aria-pressed="false">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z" stroke="currentColor" stroke-width="1.6"/>
+                    <circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.6"/>
+                  </svg>
+                </button>
+              </div>
+              <p class="hint" id="keyHint">只在本机内存与本地配置文件里，不上传任何服务器。</p>
+              <p class="err" id="keyErr" role="alert" hidden></p>
+              <label class="check" style="margin-top: var(--s2)">
+                <input type="checkbox" id="remember"> 记住（存在本机，下次自动填）
+              </label>
+            </div>
+
+            <div class="field">
+              <p class="step"><span>03</span> 被测模型</p>
+              <div class="row">
+                <label class="sr-only" for="model">被测模型</label>
+                <input class="input mono" id="model" name="model" list="modelList"
+                       placeholder="gpt-6-sol" autocomplete="off" spellcheck="false"
+                       aria-describedby="probeMsg modelErr">
+                <button class="btn btn-sm" id="btnProbe" type="button">拉取</button>
+              </div>
+              <datalist id="modelList"></datalist>
+              <p class="hint" id="probeMsg">点「拉取」从站点读出可用模型清单。</p>
+              <p class="err" id="modelErr" role="alert" hidden></p>
+            </div>
+
+            <div class="field">
+              <p class="step"><span>04</span> 检测深度</p>
+              <fieldset class="radio-set">
+                <legend class="sr-only">检测深度</legend>
+                <label class="radio">
+                  <input type="radio" name="mode" value="quick" id="m-quick" checked>
+                  <span class="radio-main"><span class="radio-t">快速筛查</span><span class="radio-d">16 项核心 · 约 1 分钟</span></span>
+                </label>
+                <label class="radio">
+                  <input type="radio" name="mode" value="standard" id="m-standard">
+                  <span class="radio-main"><span class="radio-t">标准体检</span><span class="radio-d">跳过昂贵项 · 约 4 分钟</span></span>
+                </label>
+                <label class="radio">
+                  <input type="radio" name="mode" value="full" id="m-full">
+                  <span class="radio-main"><span class="radio-t">全量取证</span><span class="radio-d">62 项全跑 · 约 10–15 分钟</span></span>
+                </label>
+              </fieldset>
+            </div>
+
+            <details class="adv">
+              <summary>高级选项</summary>
+              <div class="adv-bd">
+                <div class="field">
+                  <label class="step" for="tiers">对比档位</label>
+                  <input class="input mono" id="tiers" placeholder="gpt-6.1-sol, gpt-6.2-astra"
+                         autocomplete="off" spellcheck="false" aria-describedby="tiersHint">
+                  <p class="hint" id="tiersHint">逗号分隔。用于验证「不同价位是不是同一个后端」。</p>
+                </div>
+                <div class="field">
+                  <label class="step" for="timeout">单请求超时（秒）</label>
+                  <input class="input mono" id="timeout" type="number" min="10" max="600" value="120"
+                         aria-describedby="timeoutHint">
+                  <p class="hint" id="timeoutHint">线路慢就调大；全量模式下建议 120 以上。</p>
+                </div>
+                <div class="field">
+                  <p class="step">检测分类</p>
+                  <div class="catrow" id="catPick"></div>
+                </div>
+              </div>
+            </details>
+
+            <div class="actions" style="margin-top: var(--s5)">
+              <button class="btn btn-primary btn-block" id="go" type="submit">开始检测</button>
+              <button class="btn btn-block" id="stop" type="button" hidden>停止检测</button>
+            </div>
+            <p class="hint" style="margin-top: var(--s3)">
+              检测会产生真实 API 费用（快速档约几厘钱，全量档约几角钱）。
+            </p>
+          </form>
+        </div>
+      </section>
+    </aside>
+
+    <section class="card panel" aria-labelledby="panelTitle">
+      <div class="card-hd">
+        <h2 id="panelTitle">检测结果</h2>
+        <span class="hint" id="panelMeta"></span>
       </div>
-    </div>
-    <div class="field">
-      <label>对比档位 <span class="hint">逗号分隔，可空</span></label>
-      <input id="tiers" placeholder="gpt-6.1-sol, gpt-6.2-astra">
-    </div>
-    <div class="field">
-      <label>辅助 Key <span class="hint">可选</span></label>
-      <input id="aux" type="password" placeholder="用于跨 Key 权限对比">
-    </div>
 
-    <details class="adv">
-      <summary>高级</summary>
-      <label class="chk"><input type="checkbox" id="heavy"> 重负载项（上下文上限探测，耗时数分钟）</label>
-      <div class="cats" id="cats"></div>
-    </details>
-
-    <button class="go" id="runBtn">开始检测</button>
-    <button class="stop" id="stopBtn" disabled>停止</button>
-    <div class="note">密钥只在内存，不写盘不联网上传。所有请求直连被测站点。</div>
-  </aside>
-
-  <main class="main">
-    <div class="topbar">
-      <div id="statusText">待机</div>
-      <div class="progress"><i id="bar"></i></div>
-      <div id="counter">0 / 0</div>
-    </div>
-
-    <section id="hero" class="hero">
-      <h1>把「这个中转站可不可信」变成一张可核验的成绩单</h1>
-      <p>58 项检查，覆盖连通、身份、掺水、智力、参数、稳定、计费、隐私。每一条都带原始证据。</p>
-      <div class="grid3">
-        <div class="feat"><b>身份优先</b>假模型报错指纹、档位同后端判定、tokenizer 指纹、长文校验码读回</div>
-        <div class="feat"><b>掺水可量化</b>隐藏注入体积、system 替换、四次泄漏探针、隐藏工具调用</div>
-        <div class="feat"><b>降级可复现</b>11 题题库 + effort 阶梯 + max_tokens 三写法 + 伪流式时序</div>
+      <div id="stateEmpty" class="state">
+        <div class="empty">
+          <div class="empty-ico" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 5h16M4 12h10M4 19h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3>还没有检测结果</h3>
+          <p>左侧填好地址、Key 和模型，点「开始检测」。结果、逐项证据、报告与核验码都会出现在这一页。</p>
+        </div>
       </div>
-      <div class="warn">填写地址与 Key 后点「开始检测」。全程约 2–4 分钟，重负载项另计。</div>
-    </section>
 
-    <section id="live" class="live hidden">
-      <div class="catgrid" id="catgrid"></div>
-      <div id="items" class="items"></div>
-    </section>
-
-    <section id="result" class="hidden">
-      <div class="verdictbox" id="verdictbox"></div>
-      <div class="bars" id="bars"></div>
-      <div class="actions">
-        <button onclick="openReport()">打开完整报告</button>
-        <button class="ghost" onclick="dlJson()">下载 JSON</button>
+      <div id="stateLoading" class="state" hidden>
+        <div class="progress-head">
+          <div>
+            <div class="progress-title" id="pgTitle">正在检测…</div>
+            <div class="progress-sub" id="pgSub">准备中</div>
+          </div>
+          <div class="progress-num"><span id="pgDone">0</span><span class="hint" style="font-size:var(--t-md)"> / <span id="pgTotal">0</span></span></div>
+        </div>
+        <div class="track" role="progressbar" aria-labelledby="pgTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pgTrack">
+          <i id="pgBar"></i>
+        </div>
+        <div class="catrow" id="catChips"></div>
+        <div class="live-list" id="liveList" aria-live="polite" aria-label="逐项进度"></div>
       </div>
-      <div id="fails"></div>
+
+      <div id="stateError" class="state" hidden>
+        <div class="errbox">
+          <span class="errbox-ico" aria-hidden="true">!</span>
+          <div>
+            <h3 id="errTitle">检测中断</h3>
+            <p id="errMsg"></p>
+            <details>
+              <summary class="hint">技术细节</summary>
+              <pre id="errDetail"></pre>
+            </details>
+            <div class="actions" style="margin-top: var(--s3)">
+              <button class="btn btn-sm" id="errRetry" type="button">重试</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="stateResult" hidden>
+        <div class="verdict">
+          <div class="ring">
+            <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
+              <circle class="ring-track" cx="66" cy="66" r="56" fill="none" stroke-width="10"/>
+              <circle class="ring-val" id="ringVal" cx="66" cy="66" r="56" fill="none" stroke-width="10"
+                      stroke-dasharray="351.86" stroke-dashoffset="351.86"/>
+            </svg>
+            <div class="ring-txt">
+              <span class="ring-num" id="scoreNum">0</span>
+              <span class="ring-cap">可信度</span>
+            </div>
+          </div>
+          <div>
+            <h3 class="verdict-t" id="verdictT">—</h3>
+            <p class="verdict-d" id="verdictD"></p>
+            <div class="counts" id="counts"></div>
+          </div>
+        </div>
+
+        <div class="bars" id="bars" aria-label="各维度得分"></div>
+
+        <div class="issues" id="issuesWrap">
+          <h3>关键问题</h3>
+          <div id="issues"></div>
+        </div>
+
+        <div class="checks">
+          <div class="checks-hd">
+            <h3 style="margin:0">逐项明细</h3>
+            <div class="filter" id="filter" role="group" aria-label="按状态筛选">
+              <button class="fbtn" type="button" data-f="all" aria-pressed="true">全部</button>
+              <button class="fbtn" type="button" data-f="bad" aria-pressed="false">异常</button>
+              <button class="fbtn" type="button" data-f="pass" aria-pressed="false">通过</button>
+              <button class="fbtn" type="button" data-f="skip" aria-pressed="false">跳过</button>
+            </div>
+          </div>
+          <table class="tbl">
+            <caption class="sr-only">检测项明细，点击行展开证据</caption>
+            <thead>
+              <tr><th class="c-id" scope="col">编号</th><th scope="col">检测项</th><th class="c-st" scope="col">状态</th><th class="c-ms" scope="col">耗时</th></tr>
+            </thead>
+            <tbody id="tblBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card-bd">
+          <div class="actions">
+            <button class="btn btn-primary" id="btnReport" type="button">打开完整报告</button>
+            <button class="btn" id="btnJson" type="button">下载 JSON 证据</button>
+            <button class="btn" id="btnPublish" type="button">上报并生成核验码</button>
+          </div>
+          <div id="publishOut" class="verify-out" hidden></div>
+        </div>
+      </div>
     </section>
-  </main>
-</div>
+  </div>
+
+  <section class="card verify" aria-labelledby="verifyTitle">
+    <div class="card-hd">
+      <h2 id="verifyTitle">报告核验</h2>
+      <span class="hint">拿报告上的流水号到这里查，确认这份报告出自本工具、内容没被改过</span>
+    </div>
+    <div class="card-bd">
+      <form id="verifyForm" class="row" novalidate>
+        <label class="sr-only" for="serial">报告流水号</label>
+        <input class="input mono" id="serial" placeholder="YS-20261210-640724D1"
+               autocomplete="off" spellcheck="false" aria-describedby="verifyHint">
+        <button class="btn btn-primary" id="verifyBtn" type="submit">核验</button>
+      </form>
+      <p class="hint" id="verifyHint">流水号由报告内容算出：改一个字，编号就变。本页只做核验，不收 Key。</p>
+      <div class="verify-out" id="verifyOut" hidden aria-live="polite"></div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>烨媛筛流 · 本机运行，密钥不出这台电脑</span>
+    <span id="footStat">—</span>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/app.js"></script>
-</body></html>
+</body>
+</html>

@@ -4,6 +4,31 @@
 
 > 纯 Python 标准库，无第三方依赖；本地运行，key 不出本机；不写入远端、不上报任何数据。
 
+![面板](docs/img/panel-result.png)
+
+---
+
+## 下载就能用（Windows）
+
+去 [Releases](https://github.com/ky0404/yeyuanflow/releases/latest) 下 `yeyuanflow.exe`，双击。
+
+1. 弹出黑窗口显示 `http://127.0.0.1:8899/`，浏览器自动打开
+2. 填中转站地址（到 `/v1` 结尾，如 `https://gptzzz.ai/v1`）→ 填你的 key → 填模型 id
+3. 点「开始检测」，等 1–2 分钟
+
+结果、62 项逐条证据、HTML 报告、核验码 **全在同一个页面**，不用切命令行。
+
+| 空态 | 出结果 | 核验码 | 手机 |
+|---|---|---|---|
+| ![空态](docs/img/panel-empty.png) | ![结果](docs/img/panel-result.png) | ![核验](docs/img/panel-verify.png) | ![移动](docs/img/panel-mobile.png) |
+
+- key 只落两处：内存 + `%USERPROFILE%\.yeyuanflow\config.json`，不发给任何第三方
+- 换端口：`yeyuanflow.exe --port 9000`；不开浏览器：`--no-browser`
+- 单文件版报 `Could not create temporary directory!`（少数机器 `%TEMP%` 是 8.3 短名）→ 下载 `yeyuanflow-win64.zip` 解压运行
+- 提示「已保护你的电脑」→ 更多信息 → 仍要运行（未买代码签名证书的正常现象）
+
+自己打包：`pip install pyinstaller pillow && python build_exe.py`（产物 `dist/yeyuanflow.exe`，约 9 MB）
+
 ---
 
 ## 为什么需要它
@@ -36,7 +61,7 @@
 
 ---
 
-## 快速开始
+## 从源码跑（进阶）
 
 ```bash
 git clone https://github.com/ky0404/yeyuanflow.git
@@ -52,10 +77,10 @@ python run_cli.py --base https://your-relay.example/v1 --key sk-xxx --model gpt-
 
 打开 `out_site/report.html` 即可。
 
-窗口版（本地起一个 Web UI，浏览器操作）：
+图形界面（和 exe 是同一个东西，只是用 Python 起）：
 
 ```bash
-python run_gui.py            # 默认 http://127.0.0.1:8899
+python app.py                # 默认 http://127.0.0.1:8899，自动开浏览器
 ```
 
 ### 常用参数
@@ -147,8 +172,7 @@ curl https://yeyuanflow.com/api/verify/YS-20261210-D5B075B4
 
 **核验服务不跑检测**。检测永远在你自己机器上，key 不出门。部署见 [`docs/CLOUD.md`](docs/CLOUD.md)。
 
-Windows 下双击 `启动核验服务.cmd` 即可：首次运行自动生成上报令牌（存 `token.txt`，之后复用），
-服务起在 `http://127.0.0.1:8899`，关窗口就停。
+本机起一个核验服务：`python run_server.py --port 8899`（首次运行自动生成上报令牌，存 `token.txt`，之后复用），关窗口就停。
 
 ---
 
@@ -163,8 +187,6 @@ Windows 下双击 `启动核验服务.cmd` 即可：首次运行自动生成上�
 一句话：代码全给你，随便用；要我替你跑、替你存、给你背书，那个收费。
 
 联系方式和可选的价目表见 [`docs/PRICING.md`](docs/PRICING.md)。把 `shop.example.json` 复制成 `shop.json`，填 `email` / `xianyu` / `wechat` 就会显示在首页；`plans` 留空则完全不显示价格（`shop.json` 不进 git）。
-
-Windows 一键跑：双击 `开始检测.cmd`，第一次会让你粘一次 key（存本机 `key.txt`，不进 git），之后直接出报告和流水号。
 
 ---
 

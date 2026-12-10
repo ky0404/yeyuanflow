@@ -2,6 +2,33 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [2.3.0] - 2026-12-10
+
+从「命令行工具」变成「下载就能用的桌面产品」：一个 exe，一个页面。
+
+### 新增
+
+- **Windows 免安装版**：`dist/yeyuanflow.exe`（单文件，约 9 MB，自带 Python 运行时），
+  双击 → 起本地服务 → 自动开浏览器。打包脚本 `build_exe.py`，CI 在打 tag 时自动出包并挂 Release
+  （`.github/workflows/release.yml`）。
+- **单页面板**：`web/{index.html,style.css,app.js}` 重写。左边填地址/key/模型/深度，
+  右边同一页出总分、7 维条形、关键问题、62 项逐条明细、报告/JSON 下载、核验码与核验入口。
+  三断点（1440 / 900 / 390）与深色模式适配。
+- `POST /api/config`、`POST /api/publish`、`GET /api/verify` 三个端点；`GET /api/progress` 增加
+  `live`（最近 24 条）、`by_category`、`percent`、`elapsed`，前端据此画实时进度。
+- 本地存档与核验：跑完点「上报并生成核验码」把报告按内容算出指纹存 `%USERPROFILE%\.yeyuanflow\reports\<serial>.json`，
+  任何人拿编号在页面「报告核验」里输入即可确认未被改动。离线可用，不依赖云端。
+- 应用图标 `assets/icon.ico`（`tools/make_icon.py` 生成，无第三方素材）。
+- `yeyuanflow-win64.zip`（目录版）：单文件版在 `%TEMP%` 为 8.3 短名的机器上会报
+  `Could not create temporary directory!`，此包是退路。
+
+### 变更
+
+- 入口统一为 `app.py`（`--host/--port/--no-browser/--strict-port`）；`run_server.py` 保留做核验服务。
+- 端口占用默认自动顺延 20 个，不再一上来就报错。
+- 修 `Handler.version_string()` 里的中文版本号导致 `UnicodeEncodeError`（latin-1）——此前所有请求实际 500。
+- 移除 `start.cmd`、`开始检测.cmd`、`启动核验服务.cmd`、`run_gui.py`：被 `app.py` + exe 取代。
+
 ## [2.2.0] - 2026-12-10
 
 对外可卖版本：首页能挂价目和联系方式，不用改代码就能改价。
